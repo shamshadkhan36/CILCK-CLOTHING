@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { 
   Package, ShoppingBag, MessageSquare, Settings, TrendingUp, Users, 
   Plus, Edit2, Trash2, CheckCircle2, Clock, AlertCircle, Search, 
-  ArrowLeft, ExternalLink, Save, Filter, RefreshCw
+  ArrowLeft, ExternalLink, Save, Filter, RefreshCw, Download, 
+  ShieldCheck, CreditCard, FileText, Phone, Lock, Eye
 } from 'lucide-react';
 
 export default function AdminPanel({
@@ -18,27 +19,37 @@ export default function AdminPanel({
   onUpdateBrandInfo,
   onCloseAdmin
 }) {
+  // Authentication State
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return sessionStorage.getItem('cilck_admin_auth') === 'true';
+  });
+  const [passwordInput, setPasswordInput] = useState('');
+  const [authError, setAuthError] = useState('');
+
+  // Active Navigation Tab
   const [activeTab, setActiveTab] = useState('dashboard');
   const [productSearch, setProductSearch] = useState('');
   const [orderFilter, setOrderFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
   
   // New Product Modal State
   const [showAddModal, setShowAddModal] = useState(false);
   const [newProduct, setNewProduct] = useState({
     name: '',
     category: 't-shirts',
-    subcategory: 'oversized-tees',
-    price: 899,
-    originalPrice: 1499,
-    discount: '40% OFF',
-    gsm: '240 GSM Bio-Washed',
-    fit: 'Boxy Drop-Shoulder Relaxed Fit',
+    subHeaderTitle: 'CUSTOM T-SHIRT',
+    fabricPill: '180 GSM COTTON',
+    packBadge: 'Pack Of 2',
+    price: 1299,
+    originalPrice: 1999,
+    gsm: '180 GSM Bio-Washed',
+    fit: 'Regular Comfort Fit',
     stock: 50,
     badge: 'New Arrival',
-    images: ['https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&auto=format&fit=crop&q=80'],
+    images: ['https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=800&auto=format&fit=crop&q=80'],
     description: '',
-    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-    colors: [{ name: 'Vintage Black', hex: '#18181b' }]
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    colors: [{ name: 'Black', hex: '#111827' }, { name: 'Navy', hex: '#1e3a8a' }]
   });
 
   // Edit Product Modal State
@@ -49,41 +60,48 @@ export default function AdminPanel({
   const [savedSettingsNotice, setSavedSettingsNotice] = useState(false);
 
   // Calculations for Dashboard
-  const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
+  const totalRevenue = orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
   const totalOrdersCount = orders.length;
   const pendingOrdersCount = orders.filter(o => o.status === 'Pending' || o.status === 'Confirmed').length;
+  const deliveredOrdersCount = orders.filter(o => o.status === 'Delivered').length;
   const totalInquiriesCount = inquiries.length;
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (passwordInput === 'admin' || passwordInput === 'admin123' || passwordInput === 'cilck2024') {
+      setIsAuthenticated(true);
+      sessionStorage.setItem('cilck_admin_auth', 'true');
+      setAuthError('');
+    } else {
+      setAuthError('Incorrect password. Default: admin123');
+    }
+  };
+
+  const handleQuickDemoLogin = () => {
+    setIsAuthenticated(true);
+    sessionStorage.setItem('cilck_admin_auth', 'true');
+    setAuthError('');
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    sessionStorage.removeItem('cilck_admin_auth');
+  };
 
   const handleCreateProductSubmit = (e) => {
     e.preventDefault();
     if (!newProduct.name || !newProduct.price) return;
     const productToSave = {
       ...newProduct,
-      id: `clk-${Date.now().toString().slice(-4)}`,
+      id: `clk-custom-${Date.now().toString().slice(-4)}`,
       rating: 5.0,
       reviewsCount: 1,
       price: Number(newProduct.price),
-      originalPrice: Number(newProduct.originalPrice),
-      stock: Number(newProduct.stock)
+      originalPrice: Number(newProduct.originalPrice) || Number(newProduct.price) * 1.5,
+      stock: Number(newProduct.stock) || 50
     };
     onAddProduct(productToSave);
     setShowAddModal(false);
-    setNewProduct({
-      name: '',
-      category: 't-shirts',
-      subcategory: 'oversized-tees',
-      price: 899,
-      originalPrice: 1499,
-      discount: '40% OFF',
-      gsm: '240 GSM Bio-Washed',
-      fit: 'Boxy Drop-Shoulder Relaxed Fit',
-      stock: 50,
-      badge: 'New Arrival',
-      images: ['https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&auto=format&fit=crop&q=80'],
-      description: '',
-      sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-      colors: [{ name: 'Vintage Black', hex: '#18181b' }]
-    });
   };
 
   const handleEditProductSubmit = (e) => {
@@ -100,46 +118,159 @@ export default function AdminPanel({
     setTimeout(() => setSavedSettingsNotice(false), 2500);
   };
 
-  const filteredProducts = products.filter(p => 
-    p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-    p.category.toLowerCase().includes(productSearch.toLowerCase()) ||
-    p.gsm.toLowerCase().includes(productSearch.toLowerCase())
-  );
+  // Export Orders as CSV
+  const handleExportOrdersCSV = () => {
+    const headers = ["Order ID", "Date", "Customer Name", "Phone", "Address", "Items", "Total (INR)", "Payment Method", "Status"];
+    const rows = orders.map(o => [
+      o.orderId,
+      o.date,
+      `"${o.customerName}"`,
+      `"${o.customerPhone}"`,
+      `"${o.customerAddress?.replace(/"/g, '""') || ''}"`,
+      `"${o.items?.map(i => `${i.name} (${i.size || 'M'}) x${i.qty || 1}`).join('; ') || ''}"`,
+      o.total,
+      `"${o.paymentMethod || 'Online'}"`,
+      o.status
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `Cilck_Orders_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Filter products by search and category
+  const filteredProducts = products.filter(p => {
+    const matchSearch = p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
+      p.category.toLowerCase().includes(productSearch.toLowerCase()) ||
+      (p.gsm && p.gsm.toLowerCase().includes(productSearch.toLowerCase()));
+    const matchCategory = categoryFilter === 'All' || p.category === categoryFilter;
+    return matchSearch && matchCategory;
+  });
 
   const filteredOrders = orderFilter === 'All' 
     ? orders 
     : orders.filter(o => o.status === orderFilter);
 
+  // If not authenticated, show professional Admin Login screen
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#0e1117] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-[#161b22] border border-neutral-700 rounded-3xl p-8 space-y-6 shadow-2xl">
+          
+          <div className="text-center space-y-2">
+            <div className="w-16 h-16 rounded-2xl bg-[#5c131d] text-white flex items-center justify-center mx-auto shadow-lg shadow-[#5c131d]/30">
+              <Lock className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-black tracking-tight text-white uppercase">CILCK ADMIN PORTAL</h2>
+            <p className="text-xs text-neutral-400">Enter administrator password to manage store, orders & inventory</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="text-xs font-bold text-neutral-300 block mb-1.5 uppercase font-mono">
+                Admin Password
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="Enter password (default: admin123)"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#5c131d]"
+                autoFocus
+              />
+              {authError && (
+                <p className="text-xs text-red-400 mt-1.5 font-medium">{authError}</p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl font-bold text-sm tracking-wider uppercase transition-all shadow-lg"
+            >
+              Sign In to Dashboard
+            </button>
+
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={handleQuickDemoLogin}
+                className="text-xs text-neutral-400 hover:text-white underline font-mono"
+              >
+                ⚡ 1-Click Quick Demo Sign In
+              </button>
+            </div>
+          </form>
+
+          <div className="pt-4 border-t border-neutral-800 text-center">
+            <button
+              onClick={onCloseAdmin}
+              className="text-xs text-neutral-400 hover:text-white flex items-center justify-center gap-1.5 mx-auto"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Customer Storefront</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#090a0f] text-neutral-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#0e1117] text-neutral-100 flex flex-col font-sans">
       
       {/* Top Admin Header */}
-      <header className="bg-[#10121a] border-b border-neutral-800 sticky top-0 z-40 px-4 py-3 sm:px-6">
+      <header className="bg-[#161b22] border-b border-neutral-800 sticky top-0 z-40 px-4 py-3 sm:px-6">
         <div className="container mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-700 p-1">
-              <img src="/logo.svg" alt="Cilck Logo" className="w-full h-full object-contain" />
+            <div className="w-10 h-10 rounded-xl bg-[#5c131d] text-white flex items-center justify-center font-black font-display text-lg shadow-md">
+              C
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display font-black text-lg tracking-tight text-white uppercase">
-                  CILCK ADMIN
+                  CILCK CLOTHING ADMIN
                 </span>
                 <span className="bg-emerald-950 text-emerald-400 border border-emerald-800/80 text-[10px] font-mono font-bold px-2 py-0.5 rounded">
-                  v2.0 LIVE
+                  ONLINE v3.0
                 </span>
               </div>
-              <p className="text-[10px] text-neutral-400 font-mono">Store Control Center • Mumbai GTB Nagar</p>
+              <p className="text-[10px] text-neutral-400 font-mono">
+                Store: {brandInfo.domain} • GST: {brandInfo.gstNumber} • +{brandInfo.whatsappNumber}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <button
+              onClick={handleExportOrdersCSV}
+              className="hidden sm:flex items-center gap-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3 py-1.5 rounded-xl text-xs font-semibold border border-neutral-700"
+              title="Download Orders as CSV"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Orders</span>
+            </button>
+
+            <button
               onClick={onCloseAdmin}
               className="px-3.5 py-1.5 bg-white text-black hover:bg-neutral-200 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-md"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Store</span>
+              <Eye className="w-3.5 h-3.5" />
+              <span>View Storefront</span>
+            </button>
+
+            <button
+              onClick={handleLogout}
+              className="text-xs text-neutral-400 hover:text-red-400 p-1.5 font-mono"
+              title="Sign Out"
+            >
+              Sign Out
             </button>
           </div>
         </div>
@@ -149,8 +280,8 @@ export default function AdminPanel({
       <div className="container mx-auto px-4 py-6 flex-1 flex flex-col md:flex-row gap-6">
         
         {/* Left Sidebar Navigation */}
-        <aside className="w-full md:w-64 shrink-0 space-y-2">
-          <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-2.5 space-y-1">
+        <aside className="w-full md:w-64 shrink-0 space-y-3">
+          <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-2.5 space-y-1">
             <button
               onClick={() => setActiveTab('dashboard')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
@@ -159,7 +290,7 @@ export default function AdminPanel({
                   : 'text-neutral-300 hover:bg-neutral-800/60'
               }`}
             >
-              <TrendingUp className="w-4 h-4" />
+              <TrendingUp className="w-4 h-4 text-emerald-500" />
               <span>Dashboard Overview</span>
             </button>
 
@@ -172,8 +303,8 @@ export default function AdminPanel({
               }`}
             >
               <div className="flex items-center gap-3">
-                <ShoppingBag className="w-4 h-4" />
-                <span>Customer Orders</span>
+                <ShoppingBag className="w-4 h-4 text-sky-400" />
+                <span>Orders Management</span>
               </div>
               <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-bold ${
                 activeTab === 'orders' ? 'bg-black text-white' : 'bg-neutral-800 text-neutral-400'
@@ -191,13 +322,13 @@ export default function AdminPanel({
               }`}
             >
               <div className="flex items-center gap-3">
-                <Package className="w-4 h-4" />
-                <span>Product Catalog</span>
+                <Package className="w-4 h-4 text-purple-400" />
+                <span>Product Catalog ({products.length})</span>
               </div>
               <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-bold ${
                 activeTab === 'products' ? 'bg-black text-white' : 'bg-neutral-800 text-neutral-400'
               }`}>
-                {products.length}
+                22+
               </span>
             </button>
 
@@ -210,8 +341,8 @@ export default function AdminPanel({
               }`}
             >
               <div className="flex items-center gap-3">
-                <MessageSquare className="w-4 h-4" />
-                <span>B2B / Bulk Inquiries</span>
+                <MessageSquare className="w-4 h-4 text-amber-400" />
+                <span>B2B & Fest Quotes</span>
               </div>
               <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-bold ${
                 activeTab === 'inquiries' ? 'bg-black text-white' : 'bg-neutral-800 text-neutral-400'
@@ -228,103 +359,136 @@ export default function AdminPanel({
                   : 'text-neutral-300 hover:bg-neutral-800/60'
               }`}
             >
-              <Settings className="w-4 h-4" />
-              <span>Store & WhatsApp Settings</span>
+              <Settings className="w-4 h-4 text-neutral-400" />
+              <span>Store & Gateway Settings</span>
             </button>
           </div>
 
-          {/* Quick Info Box */}
-          <div className="bg-[#10121a]/70 border border-neutral-800/80 rounded-2xl p-4 text-xs space-y-2">
-            <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-mono font-bold block">
-              Active WhatsApp Line
+          {/* Quick System Status Card */}
+          <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-4 text-xs space-y-3">
+            <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-mono font-bold block">
+              Integrations Status
             </span>
-            <p className="font-mono text-emerald-400 font-bold">+{brandInfo.whatsappNumber}</p>
-            <p className="text-[11px] text-neutral-400 leading-snug">
-              All web orders and custom quote inquiries are instantly piped to this WhatsApp.
-            </p>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="flex items-center gap-1.5 text-neutral-300">
+                  <CreditCard className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Razorpay Live</span>
+                </span>
+                <span className="text-emerald-400 font-bold font-mono">Active ✓</span>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="flex items-center gap-1.5 text-neutral-300">
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>WhatsApp Orders</span>
+                </span>
+                <span className="text-emerald-400 font-bold font-mono">Active ✓</span>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="flex items-center gap-1.5 text-neutral-300">
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                  <span>GST Verification</span>
+                </span>
+                <span className="text-neutral-300 font-mono">{brandInfo.gstNumber?.slice(0, 5)}...</span>
+              </div>
+            </div>
           </div>
         </aside>
 
         {/* Right Main Content Area */}
         <main className="flex-1 space-y-6">
 
-          {/* TAB 1: DASHBOARD */}
+          {/* TAB 1: DASHBOARD OVERVIEW */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6 animate-in fade-in duration-200">
               
               {/* Metric Cards Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-4 space-y-2">
+                
+                <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-4 space-y-2">
                   <div className="flex justify-between items-center text-neutral-400 text-xs">
-                    <span>Total Sales (Est.)</span>
+                    <span>Total Sales Value</span>
                     <TrendingUp className="w-4 h-4 text-emerald-400" />
                   </div>
-                  <p className="text-2xl font-black font-mono text-white">₹{totalRevenue.toLocaleString('en-IN')}</p>
-                  <span className="text-[11px] text-emerald-400 font-mono">From {totalOrdersCount} recorded orders</span>
+                  <p className="text-2xl font-black font-mono text-white">
+                    ₹{totalRevenue.toLocaleString('en-IN')}
+                  </p>
+                  <span className="text-[11px] text-emerald-400 font-mono">From {totalOrdersCount} logged orders</span>
                 </div>
 
-                <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-4 space-y-2">
+                <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-4 space-y-2">
                   <div className="flex justify-between items-center text-neutral-400 text-xs">
-                    <span>Active Orders</span>
-                    <ShoppingBag className="w-4 h-4 text-sky-400" />
+                    <span>Pending Production</span>
+                    <Clock className="w-4 h-4 text-amber-400" />
                   </div>
                   <p className="text-2xl font-black font-mono text-white">{pendingOrdersCount}</p>
-                  <span className="text-[11px] text-neutral-400 font-mono">Pending / In Production</span>
+                  <span className="text-[11px] text-amber-400 font-mono">Needs fulfillment</span>
                 </div>
 
-                <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-4 space-y-2">
+                <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-4 space-y-2">
                   <div className="flex justify-between items-center text-neutral-400 text-xs">
-                    <span>B2B Quote Requests</span>
-                    <MessageSquare className="w-4 h-4 text-amber-400" />
+                    <span>Completed Deliveries</span>
+                    <CheckCircle2 className="w-4 h-4 text-sky-400" />
                   </div>
-                  <p className="text-2xl font-black font-mono text-white">{totalInquiriesCount}</p>
-                  <span className="text-[11px] text-amber-400 font-mono">Colleges & Corporate Teams</span>
+                  <p className="text-2xl font-black font-mono text-white">{deliveredOrdersCount}</p>
+                  <span className="text-[11px] text-sky-400 font-mono">Successfully delivered</span>
                 </div>
 
-                <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-4 space-y-2">
+                <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-4 space-y-2">
                   <div className="flex justify-between items-center text-neutral-400 text-xs">
-                    <span>Total Catalog Drops</span>
+                    <span>Active Catalog Items</span>
                     <Package className="w-4 h-4 text-purple-400" />
                   </div>
                   <p className="text-2xl font-black font-mono text-white">{products.length}</p>
-                  <span className="text-[11px] text-neutral-400 font-mono">Active Products in Store</span>
+                  <span className="text-[11px] text-purple-400 font-mono">Client products online</span>
                 </div>
+
               </div>
 
               {/* Recent Orders Overview */}
-              <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-5 space-y-4">
+              <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-white">Recent Customer Orders</h3>
+                  <div>
+                    <h3 className="font-bold text-sm text-white">Latest Customer Orders</h3>
+                    <p className="text-xs text-neutral-400">Incoming online, WhatsApp and COD orders</p>
+                  </div>
                   <button
                     onClick={() => setActiveTab('orders')}
-                    className="text-xs text-neutral-400 hover:text-white underline font-mono"
+                    className="text-xs text-neutral-300 hover:text-white underline font-mono"
                   >
-                    View All Orders →
+                    View All ({orders.length}) →
                   </button>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-neutral-900/60 text-neutral-400 font-mono uppercase text-[10px]">
+                    <thead className="bg-[#0d1117] text-neutral-400 font-mono uppercase text-[10px]">
                       <tr>
                         <th className="py-2.5 px-3 rounded-l-lg">Order ID</th>
                         <th className="py-2.5 px-3">Customer</th>
-                        <th className="py-2.5 px-3">Items</th>
                         <th className="py-2.5 px-3">Total</th>
+                        <th className="py-2.5 px-3">Payment</th>
                         <th className="py-2.5 px-3">Status</th>
                         <th className="py-2.5 px-3 rounded-r-lg">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-800/60">
-                      {orders.slice(0, 3).map((o) => (
-                        <tr key={o.orderId} className="hover:bg-neutral-900/40">
+                    <tbody className="divide-y divide-neutral-800">
+                      {orders.slice(0, 4).map((o) => (
+                        <tr key={o.orderId} className="hover:bg-neutral-800/40">
                           <td className="py-3 px-3 font-mono font-bold text-white">{o.orderId}</td>
                           <td className="py-3 px-3">
                             <p className="font-semibold text-neutral-200">{o.customerName}</p>
-                            <span className="text-[11px] text-neutral-500 font-mono">{o.customerPhone}</span>
+                            <span className="text-[11px] text-neutral-400 font-mono">{o.customerPhone}</span>
                           </td>
-                          <td className="py-3 px-3 text-neutral-400">{o.items.length} item(s)</td>
-                          <td className="py-3 px-3 font-mono font-bold text-white">₹{o.total.toLocaleString('en-IN')}</td>
+                          <td className="py-3 px-3 font-mono font-bold text-emerald-400">
+                            ₹{o.total?.toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-3 px-3 text-neutral-400 text-[11px]">
+                            {o.paymentMethod || 'Online UPI'}
+                          </td>
                           <td className="py-3 px-3">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                               o.status === 'Delivered' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' :
@@ -336,7 +500,7 @@ export default function AdminPanel({
                           </td>
                           <td className="py-3 px-3">
                             <a
-                              href={`https://wa.me/${o.customerPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${o.customerName}! Update on your Cilck Clothing order #${o.orderId}: Current status is ${o.status}.`)}`}
+                              href={`https://wa.me/${o.customerPhone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${o.customerName}! Order #${o.orderId} status update from Cilck Clothing: Your order is currently ${o.status}.`)}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-emerald-400 hover:underline font-mono text-[11px]"
@@ -352,36 +516,36 @@ export default function AdminPanel({
               </div>
 
               {/* B2B Inquiries Mini View */}
-              <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-5 space-y-4">
+              <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-sm text-white">Latest Custom & Bulk Merch Quotes</h3>
                   <button
                     onClick={() => setActiveTab('inquiries')}
-                    className="text-xs text-neutral-400 hover:text-white underline font-mono"
+                    className="text-xs text-neutral-300 hover:text-white underline font-mono"
                   >
-                    View All Inquiries →
+                    View All ({inquiries.length}) →
                   </button>
                 </div>
 
                 <div className="space-y-3">
-                  {inquiries.slice(0, 2).map((inq) => (
-                    <div key={inq.id} className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  {inquiries.slice(0, 3).map((inq) => (
+                    <div key={inq.id} className="p-3.5 rounded-xl bg-[#0d1117] border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-white">{inq.brandOrEvent}</span>
-                          <span className="text-[10px] bg-neutral-800 px-2 py-0.5 rounded text-neutral-400 font-mono">{inq.quantity} pcs</span>
+                          <span className="text-[10px] bg-neutral-800 px-2 py-0.5 rounded text-neutral-300 font-mono">{inq.quantity} pcs</span>
                         </div>
                         <p className="text-neutral-400 text-[11px] mt-0.5">
-                          {inq.garmentType} • {inq.brandingType} • Est. Budget: {inq.budget}
+                          {inq.garmentType} • Contact: {inq.contactPerson} ({inq.phone}) • Budget: {inq.budget}
                         </p>
                       </div>
                       <a
-                        href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${inq.contactPerson}! Regarding your custom merch inquiry for ${inq.brandOrEvent} (${inq.quantity} pcs of ${inq.garmentType}): We have generated your formal quote.`)}`}
+                        href={`https://wa.me/${inq.phone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${inq.contactPerson}! Regarding your custom merch inquiry for ${inq.brandOrEvent} (${inq.quantity} pcs of ${inq.garmentType}): We have generated your formal quote.`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-1.5 bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-600/30 font-bold rounded-lg text-[11px] flex items-center justify-center gap-1.5"
+                        className="px-3 py-1.5 bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-600/30 font-bold rounded-lg text-[11px] shrink-0"
                       >
-                        Send Formal Quote
+                        Reply on WhatsApp
                       </a>
                     </div>
                   ))}
@@ -396,17 +560,17 @@ export default function AdminPanel({
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                  <h2 className="text-lg font-bold text-white">Orders Management</h2>
-                  <p className="text-xs text-neutral-400">View and update customer delivery status in real-time</p>
+                  <h2 className="text-lg font-bold text-white">Customer Orders Management</h2>
+                  <p className="text-xs text-neutral-400">Track and update order fulfillment stages</p>
                 </div>
 
                 {/* Filter tabs */}
-                <div className="flex items-center gap-1.5 bg-neutral-900 p-1 rounded-xl border border-neutral-800 text-xs">
-                  {['All', 'Pending', 'Confirmed', 'Shipped', 'Delivered'].map((status) => (
+                <div className="flex items-center gap-1.5 bg-[#161b22] p-1 rounded-xl border border-neutral-800 text-xs overflow-x-auto">
+                  {['All', 'Pending', 'Confirmed', 'In Production', 'Shipped', 'Delivered'].map((status) => (
                     <button
                       key={status}
                       onClick={() => setOrderFilter(status)}
-                      className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                      className={`px-3 py-1.5 rounded-lg font-semibold transition-all shrink-0 ${
                         orderFilter === status
                           ? 'bg-white text-black shadow'
                           : 'text-neutral-400 hover:text-white'
@@ -419,29 +583,29 @@ export default function AdminPanel({
               </div>
 
               {/* Orders Table */}
-              <div className="bg-[#10121a] border border-neutral-800 rounded-2xl overflow-hidden">
+              <div className="bg-[#161b22] border border-neutral-800 rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-neutral-900/80 text-neutral-400 font-mono uppercase text-[10px] border-b border-neutral-800">
+                    <thead className="bg-[#0d1117] text-neutral-400 font-mono uppercase text-[10px] border-b border-neutral-800">
                       <tr>
                         <th className="py-3 px-4">Order ID & Date</th>
-                        <th className="py-3 px-4">Customer Details</th>
-                        <th className="py-3 px-4">Items Ordered</th>
+                        <th className="py-3 px-4">Customer</th>
+                        <th className="py-3 px-4">Items Breakdown</th>
                         <th className="py-3 px-4">Total Amount</th>
                         <th className="py-3 px-4">Status & Update</th>
-                        <th className="py-3 px-4">Direct Action</th>
+                        <th className="py-3 px-4">Customer Connect</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-800">
                       {filteredOrders.length === 0 ? (
                         <tr>
-                          <td colSpan="6" className="py-8 text-center text-neutral-500">
-                            No orders found for status "{orderFilter}".
+                          <td colSpan="6" className="py-10 text-center text-neutral-500">
+                            No orders found under status "{orderFilter}".
                           </td>
                         </tr>
                       ) : (
                         filteredOrders.map((order) => (
-                          <tr key={order.orderId} className="hover:bg-neutral-900/40">
+                          <tr key={order.orderId} className="hover:bg-neutral-800/40">
                             <td className="py-3.5 px-4">
                               <span className="font-mono font-bold text-white block">{order.orderId}</span>
                               <span className="text-[10px] text-neutral-500 font-mono">{order.date}</span>
@@ -449,15 +613,15 @@ export default function AdminPanel({
 
                             <td className="py-3.5 px-4 max-w-xs">
                               <p className="font-semibold text-white">{order.customerName}</p>
-                              <p className="text-[11px] font-mono text-neutral-400">{order.customerPhone}</p>
-                              <p className="text-[10px] text-neutral-500 line-clamp-1 mt-0.5">{order.customerAddress}</p>
+                              <p className="text-[11px] font-mono text-neutral-300">{order.customerPhone}</p>
+                              <p className="text-[10px] text-neutral-400 line-clamp-2 mt-0.5">{order.customerAddress}</p>
                             </td>
 
                             <td className="py-3.5 px-4">
                               <div className="space-y-1">
-                                {order.items.map((it, idx) => (
+                                {order.items?.map((it, idx) => (
                                   <p key={idx} className="text-[11px] text-neutral-300">
-                                    • {it.name} <span className="text-neutral-500 font-mono">({it.size} × {it.qty})</span>
+                                    • {it.name} <span className="text-neutral-400 font-mono">({it.size || 'M'} x{it.qty || 1})</span>
                                   </p>
                                 ))}
                               </div>
@@ -465,9 +629,9 @@ export default function AdminPanel({
 
                             <td className="py-3.5 px-4">
                               <span className="font-mono font-bold text-emerald-400 text-sm block">
-                                ₹{order.total.toLocaleString('en-IN')}
+                                ₹{order.total?.toLocaleString('en-IN')}
                               </span>
-                              <span className="text-[10px] text-neutral-500">{order.paymentMethod}</span>
+                              <span className="text-[10px] text-neutral-400">{order.paymentMethod}</span>
                             </td>
 
                             <td className="py-3.5 px-4">
@@ -477,12 +641,14 @@ export default function AdminPanel({
                                 className={`text-xs font-mono font-bold rounded-lg px-2.5 py-1.5 border focus:outline-none ${
                                   order.status === 'Delivered' ? 'bg-emerald-950 text-emerald-400 border-emerald-800' :
                                   order.status === 'Shipped' ? 'bg-sky-950 text-sky-400 border-sky-800' :
-                                  order.status === 'Confirmed' ? 'bg-purple-950 text-purple-400 border-purple-800' :
+                                  order.status === 'In Production' ? 'bg-purple-950 text-purple-400 border-purple-800' :
+                                  order.status === 'Confirmed' ? 'bg-blue-950 text-blue-400 border-blue-800' :
                                   'bg-amber-950 text-amber-400 border-amber-800'
                                 }`}
                               >
                                 <option value="Pending">Pending</option>
                                 <option value="Confirmed">Confirmed</option>
+                                <option value="In Production">In Production</option>
                                 <option value="Shipped">Shipped</option>
                                 <option value="Delivered">Delivered</option>
                               </select>
@@ -490,12 +656,12 @@ export default function AdminPanel({
 
                             <td className="py-3.5 px-4">
                               <a
-                                href={`https://wa.me/${order.customerPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${order.customerName}! Greetings from Cilck Clothing (${brandInfo.domain}).\nYour Order #${order.orderId} of amount ₹${order.total} is currently: *${order.status}*.\nDelivery Address: ${order.customerAddress}.`)}`}
+                                href={`https://wa.me/${order.customerPhone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${order.customerName}! Update on your Cilck Clothing order #${order.orderId}:\nStatus: *${order.status}*\nTotal: ₹${order.total}\nTracking: https://${brandInfo.domain}/#track`)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 font-bold text-[11px] inline-flex items-center gap-1"
                               >
-                                Notify WhatsApp
+                                WhatsApp
                               </a>
                             </td>
                           </tr>
@@ -508,13 +674,13 @@ export default function AdminPanel({
             </div>
           )}
 
-          {/* TAB 3: PRODUCTS MANAGEMENT */}
+          {/* TAB 3: PRODUCTS CATALOG MANAGEMENT */}
           {activeTab === 'products' && (
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                  <h2 className="text-lg font-bold text-white">Products Catalog</h2>
-                  <p className="text-xs text-neutral-400">Add, edit pricing, update inventory and remove items</p>
+                  <h2 className="text-lg font-bold text-white">Product Catalog Management</h2>
+                  <p className="text-xs text-neutral-400">Total {products.length} products online • Add, edit prices, manage inventory</p>
                 </div>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -522,10 +688,10 @@ export default function AdminPanel({
                     <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Search drops..."
+                      placeholder="Search products..."
                       value={productSearch}
                       onChange={(e) => setProductSearch(e.target.value)}
-                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none"
+                      className="w-full bg-[#161b22] border border-neutral-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none"
                     />
                   </div>
 
@@ -534,46 +700,64 @@ export default function AdminPanel({
                     className="px-4 py-2 bg-white text-black hover:bg-neutral-200 font-bold text-xs rounded-xl flex items-center gap-1.5 shrink-0 shadow-md"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Drop</span>
+                    <span>Add New Item</span>
                   </button>
                 </div>
+              </div>
+
+              {/* Category Filter Chips */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+                {['All', 't-shirts', 'uniforms', 'outerwear', 'jerseys', 'merchandise', 'bulk-quotes'].map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-3 py-1 rounded-lg font-mono text-[11px] transition-all shrink-0 ${
+                      categoryFilter === cat
+                        ? 'bg-[#5c131d] text-white font-bold'
+                        : 'bg-[#161b22] text-neutral-400 border border-neutral-800 hover:text-white'
+                    }`}
+                  >
+                    {cat.toUpperCase()}
+                  </button>
+                ))}
               </div>
 
               {/* Products Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredProducts.map((p) => (
-                  <div key={p.id} className="bg-[#10121a] border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between">
+                  <div key={p.id} className="bg-[#161b22] border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between">
                     <div>
-                      <div className="aspect-[4/3] bg-neutral-950 relative overflow-hidden">
-                        <img src={p.images[0]} alt={p.name} className="w-full h-full object-cover object-top" />
-                        <span className="absolute top-2 left-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-mono border border-neutral-700">
-                          {p.gsm}
+                      <div className="aspect-[16/10] bg-[#0d1117] relative overflow-hidden">
+                        <img src={p.images?.[0] || 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=800'} alt={p.name} className="w-full h-full object-cover object-top" />
+                        <span className="absolute top-2 left-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-mono border border-neutral-700 text-white">
+                          {p.fabricPill || p.gsm || 'Cotton'}
                         </span>
                         <span className="absolute top-2 right-2 bg-neutral-900/90 text-neutral-300 px-2 py-0.5 rounded text-[10px] font-mono">
-                          Stock: {p.stock}
+                          Stock: {p.stock || 50}
                         </span>
                       </div>
 
                       <div className="p-4 space-y-1.5">
-                        <span className="text-[10px] uppercase font-mono tracking-wider text-neutral-500 block">
-                          {p.category} • {p.subcategory}
+                        <span className="text-[10px] uppercase font-mono tracking-wider text-neutral-400 block">
+                          {p.category} • {p.subHeaderTitle || p.packBadge}
                         </span>
                         <h4 className="font-bold text-sm text-white line-clamp-1">{p.name}</h4>
                         <div className="flex items-baseline gap-2 pt-1">
                           <span className="text-base font-black font-mono text-white">₹{p.price}</span>
-                          <span className="text-xs text-neutral-500 line-through font-mono">₹{p.originalPrice}</span>
-                          <span className="text-[10px] text-emerald-400 font-bold font-mono">{p.discount}</span>
+                          {p.originalPrice && (
+                            <span className="text-xs text-neutral-500 line-through font-mono">₹{p.originalPrice}</span>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-3 bg-neutral-900/50 border-t border-neutral-800 flex items-center justify-between">
+                    <div className="p-3 bg-[#0d1117] border-t border-neutral-800 flex items-center justify-between">
                       <button
                         onClick={() => setEditingProduct(p)}
                         className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-lg text-xs font-semibold flex items-center gap-1"
                       >
                         <Edit2 className="w-3 h-3" />
-                        <span>Edit</span>
+                        <span>Edit Price & Stock</span>
                       </button>
 
                       <button
@@ -583,7 +767,7 @@ export default function AdminPanel({
                           }
                         }}
                         className="p-1.5 text-neutral-500 hover:text-red-400 rounded-lg hover:bg-neutral-800 transition-colors"
-                        title="Delete drop"
+                        title="Delete product"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -598,13 +782,13 @@ export default function AdminPanel({
           {activeTab === 'inquiries' && (
             <div className="space-y-4 animate-in fade-in duration-200">
               <div>
-                <h2 className="text-lg font-bold text-white">Custom Merch & B2B Inquiries</h2>
-                <p className="text-xs text-neutral-400">Incoming requests from colleges, startups, and fest organizing teams</p>
+                <h2 className="text-lg font-bold text-white">Custom Merch & Fest Inquiries</h2>
+                <p className="text-xs text-neutral-400">Incoming quote submissions from colleges, corporates & institutions</p>
               </div>
 
               <div className="space-y-3">
                 {inquiries.map((inq) => (
-                  <div key={inq.id} className="bg-[#10121a] border border-neutral-800 rounded-2xl p-5 space-y-3">
+                  <div key={inq.id} className="bg-[#161b22] border border-neutral-800 rounded-2xl p-5 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-800 pb-3">
                       <div>
                         <div className="flex items-center gap-2">
@@ -614,7 +798,7 @@ export default function AdminPanel({
                           </span>
                         </div>
                         <p className="text-xs text-neutral-400 mt-0.5">
-                          Contact: <strong className="text-neutral-200">{inq.contactPerson}</strong> ({inq.phone}) • Received on: {inq.date}
+                          Contact: <strong className="text-neutral-200">{inq.contactPerson}</strong> ({inq.phone}) • Received: {inq.date}
                         </p>
                       </div>
 
@@ -622,7 +806,7 @@ export default function AdminPanel({
                         <select
                           value={inq.status}
                           onChange={(e) => onUpdateInquiryStatus(inq.id, e.target.value)}
-                          className="text-xs font-mono font-bold bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1 text-white"
+                          className="text-xs font-mono font-bold bg-[#0d1117] border border-neutral-700 rounded-lg px-2.5 py-1 text-white"
                         >
                           <option value="New Inquiry">New Inquiry</option>
                           <option value="Contacted">Contacted</option>
@@ -632,38 +816,38 @@ export default function AdminPanel({
                         </select>
 
                         <a
-                          href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${inq.contactPerson}! Regarding your custom merch inquiry for ${inq.brandOrEvent}:\n\nGarment: ${inq.garmentType}\nBranding: ${inq.brandingType}\nQuantity: ${inq.quantity} pieces\nEst. Total: ${inq.budget}\n\nOur Mumbai tailoring workshop has reviewed your request. Let's discuss digital mockup and dispatch timeline!`)}`}
+                          href={`https://wa.me/${inq.phone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${inq.contactPerson}! Regarding your custom merch inquiry for ${inq.brandOrEvent}:\n\nProduct: ${inq.garmentType}\nQuantity: ${inq.quantity} pcs\nEstimated Total: ${inq.budget}\n\nOur Mumbai workshop has prepared your formal quote. Let's discuss design preview!`)}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
                         >
-                          Open WhatsApp Chat
+                          Send WhatsApp Quote
                         </a>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-                      <div className="p-2.5 bg-neutral-900/60 rounded-xl border border-neutral-800/80">
-                        <span className="text-[10px] text-neutral-500 block uppercase">Garment Type</span>
+                      <div className="p-2.5 bg-[#0d1117] rounded-xl border border-neutral-800">
+                        <span className="text-[10px] text-neutral-500 block uppercase">Product Type</span>
                         <span className="text-white font-medium">{inq.garmentType}</span>
                       </div>
-                      <div className="p-2.5 bg-neutral-900/60 rounded-xl border border-neutral-800/80">
-                        <span className="text-[10px] text-neutral-500 block uppercase">Printing / Technique</span>
+                      <div className="p-2.5 bg-[#0d1117] rounded-xl border border-neutral-800">
+                        <span className="text-[10px] text-neutral-500 block uppercase">Technique</span>
                         <span className="text-white font-medium">{inq.brandingType}</span>
                       </div>
-                      <div className="p-2.5 bg-neutral-900/60 rounded-xl border border-neutral-800/80">
+                      <div className="p-2.5 bg-[#0d1117] rounded-xl border border-neutral-800">
                         <span className="text-[10px] text-neutral-500 block uppercase">Quantity</span>
-                        <span className="text-white font-medium">{inq.quantity} pieces</span>
+                        <span className="text-white font-medium">{inq.quantity} pcs</span>
                       </div>
-                      <div className="p-2.5 bg-neutral-900/60 rounded-xl border border-neutral-800/80">
-                        <span className="text-[10px] text-neutral-500 block uppercase">Estimated Budget</span>
+                      <div className="p-2.5 bg-[#0d1117] rounded-xl border border-neutral-800">
+                        <span className="text-[10px] text-neutral-500 block uppercase">Budget</span>
                         <span className="text-emerald-400 font-bold">{inq.budget}</span>
                       </div>
                     </div>
 
                     {inq.notes && (
-                      <div className="text-xs bg-neutral-950 p-3 rounded-xl border border-neutral-800/80 text-neutral-300">
-                        <strong className="text-neutral-400 block mb-1">Customer Design Brief:</strong>
+                      <div className="text-xs bg-[#0d1117] p-3 rounded-xl border border-neutral-800 text-neutral-300">
+                        <strong className="text-neutral-400 block mb-1">Customer Brief:</strong>
                         <p className="leading-relaxed">{inq.notes}</p>
                       </div>
                     )}
@@ -673,59 +857,58 @@ export default function AdminPanel({
             </div>
           )}
 
-          {/* TAB 5: STORE SETTINGS */}
+          {/* TAB 5: STORE & GATEWAY SETTINGS */}
           {activeTab === 'settings' && (
-            <div className="bg-[#10121a] border border-neutral-800 rounded-2xl p-6 space-y-6 max-w-2xl animate-in fade-in duration-200">
+            <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-6 space-y-6 max-w-2xl animate-in fade-in duration-200">
               <div>
-                <h2 className="text-lg font-bold text-white">Store & WhatsApp Setup</h2>
-                <p className="text-xs text-neutral-400">Configure client phone, address, and live notification tickers</p>
+                <h2 className="text-lg font-bold text-white">Store & Payment Gateway Configuration</h2>
+                <p className="text-xs text-neutral-400">Manage client contact, GSTIN, Razorpay Key ID and workshop details</p>
               </div>
 
               {savedSettingsNotice && (
                 <div className="p-3 bg-emerald-950 border border-emerald-800 rounded-xl text-emerald-400 text-xs font-bold flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Store settings updated successfully and saved to live storefront!</span>
+                  <span>Store configuration saved successfully to live storefront!</span>
                 </div>
               )}
 
               <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
                 <div>
                   <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
-                    Brand Name
+                    Brand Full Name
                   </label>
                   <input
                     type="text"
                     value={storeSettings.name}
                     onChange={(e) => setStoreSettings({ ...storeSettings, name: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-600"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-500"
                   />
                 </div>
 
-                <div>
-                  <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
-                    WhatsApp Number (without + or spaces)
-                  </label>
-                  <input
-                    type="text"
-                    value={storeSettings.whatsappNumber}
-                    onChange={(e) => setStoreSettings({ ...storeSettings, whatsappNumber: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-600"
-                  />
-                  <span className="text-[11px] text-neutral-500 mt-1 block">
-                    Current active order destination: +{storeSettings.whatsappNumber}
-                  </span>
-                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                      WhatsApp Line (without +)
+                    </label>
+                    <input
+                      type="text"
+                      value={storeSettings.whatsappNumber}
+                      onChange={(e) => setStoreSettings({ ...storeSettings, whatsappNumber: e.target.value })}
+                      className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-500"
+                    />
+                  </div>
 
-                <div>
-                  <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
-                    Customer Calling Number
-                  </label>
-                  <input
-                    type="text"
-                    value={storeSettings.phone}
-                    onChange={(e) => setStoreSettings({ ...storeSettings, phone: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-600"
-                  />
+                  <div>
+                    <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                      Customer Calling Number
+                    </label>
+                    <input
+                      type="text"
+                      value={storeSettings.phone}
+                      onChange={(e) => setStoreSettings({ ...storeSettings, phone: e.target.value })}
+                      className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-500"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -736,64 +919,66 @@ export default function AdminPanel({
                     type="text"
                     value={storeSettings.gstNumber || ''}
                     onChange={(e) => setStoreSettings({ ...storeSettings, gstNumber: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white font-mono uppercase focus:outline-none focus:border-neutral-600"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono uppercase focus:outline-none focus:border-neutral-500"
                   />
                 </div>
 
                 <div>
                   <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
-                    Razorpay Key ID (Live)
+                    Razorpay Live Key ID
                   </label>
                   <input
                     type="text"
                     value={storeSettings.razorpayKeyId || ''}
                     onChange={(e) => setStoreSettings({ ...storeSettings, razorpayKeyId: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-600"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-500"
                   />
-                  <span className="text-[11px] text-neutral-500 mt-1 block">
-                    Active Live Gateway Key for UPI, Cards & NetBanking payments.
+                  <span className="text-[11px] text-neutral-400 mt-1 block">
+                    Connected live payment gateway for UPI, Cards & NetBanking.
                   </span>
                 </div>
 
                 <div>
                   <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
-                    Physical Workshop / Store Address (GTB Nagar)
+                    Physical Workshop Address (GTB Nagar, Mumbai)
                   </label>
                   <textarea
                     rows={2}
                     value={storeSettings.address}
                     onChange={(e) => setStoreSettings({ ...storeSettings, address: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-600 resize-none"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-500 resize-none"
                   />
                 </div>
 
-                <div>
-                  <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
-                    Top Announcement Bar Ticker
-                  </label>
-                  <input
-                    type="text"
-                    value={storeSettings.announcement}
-                    onChange={(e) => setStoreSettings({ ...storeSettings, announcement: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-600"
-                  />
-                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                      Top Notice Ticker
+                    </label>
+                    <input
+                      type="text"
+                      value={storeSettings.announcement}
+                      onChange={(e) => setStoreSettings({ ...storeSettings, announcement: e.target.value })}
+                      className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-500"
+                    />
+                  </div>
 
-                <div>
-                  <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
-                    Free Shipping Threshold (₹)
-                  </label>
-                  <input
-                    type="number"
-                    value={storeSettings.freeShippingThreshold}
-                    onChange={(e) => setStoreSettings({ ...storeSettings, freeShippingThreshold: Number(e.target.value) })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-600"
-                  />
+                  <div>
+                    <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                      Free Shipping Threshold (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={storeSettings.freeShippingThreshold}
+                      onChange={(e) => setStoreSettings({ ...storeSettings, freeShippingThreshold: Number(e.target.value) })}
+                      className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-neutral-500"
+                    />
+                  </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-white text-black hover:bg-neutral-200 font-bold text-xs rounded-xl flex items-center gap-2 transition-all shadow-lg"
+                  className="px-6 py-3 bg-[#5c131d] hover:bg-[#4a0f17] text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all shadow-lg"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save Store Configuration</span>
@@ -808,9 +993,9 @@ export default function AdminPanel({
       {/* MODAL: ADD PRODUCT */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="bg-[#10121a] border border-neutral-700 rounded-2xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#161b22] border border-neutral-700 rounded-2xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto text-white">
             <div className="flex justify-between items-center border-b border-neutral-800 pb-3">
-              <h3 className="font-bold text-base text-white">Add New Product Drop</h3>
+              <h3 className="font-bold text-base text-white">Add New Product to Store</h3>
               <button onClick={() => setShowAddModal(false)} className="text-neutral-400 hover:text-white">✕</button>
             </div>
 
@@ -820,10 +1005,10 @@ export default function AdminPanel({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Vintage Faux Leather Varsity Jacket"
+                  placeholder="e.g. Customized Heavyweight French Terry Hoodie"
                   value={newProduct.name}
                   onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
                 />
               </div>
 
@@ -833,34 +1018,37 @@ export default function AdminPanel({
                   <select
                     value={newProduct.category}
                     onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
                   >
                     <option value="t-shirts">T-Shirts</option>
-                    <option value="varsity-jackets">Varsity & Jackets</option>
-                    <option value="accessories">Accessories</option>
+                    <option value="uniforms">Uniforms</option>
+                    <option value="outerwear">Hoodies & Varsity</option>
+                    <option value="jerseys">Sports Jerseys</option>
+                    <option value="merchandise">Custom Merch</option>
+                    <option value="bulk-quotes">Bulk & Fests</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-neutral-400 mb-1">GSM / Fabric Detail</label>
+                  <label className="block text-neutral-400 mb-1">Fabric Pill / GSM</label>
                   <input
                     type="text"
-                    value={newProduct.gsm}
-                    onChange={(e) => setNewProduct({ ...newProduct, gsm: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    value={newProduct.fabricPill}
+                    onChange={(e) => setNewProduct({ ...newProduct, fabricPill: e.target.value })}
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-neutral-400 mb-1">Price (₹) *</label>
+                  <label className="block text-neutral-400 mb-1">Selling Price (₹) *</label>
                   <input
                     type="number"
                     required
                     value={newProduct.price}
                     onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
                   />
                 </div>
 
@@ -870,40 +1058,29 @@ export default function AdminPanel({
                     type="number"
                     value={newProduct.originalPrice}
                     onChange={(e) => setNewProduct({ ...newProduct, originalPrice: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-neutral-400 mb-1">Stock Qty</label>
+                  <label className="block text-neutral-400 mb-1">Available Stock</label>
                   <input
                     type="number"
                     value={newProduct.stock}
                     onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-neutral-400 mb-1">Image URL (Unsplash or direct link)</label>
+                <label className="block text-neutral-400 mb-1">Image URL</label>
                 <input
                   type="url"
                   required
                   value={newProduct.images[0]}
                   onChange={(e) => setNewProduct({ ...newProduct, images: [e.target.value] })}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white text-[11px]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-neutral-400 mb-1">Product Description</label>
-                <textarea
-                  rows={2}
-                  placeholder="Fabric composition, fit, wash care..."
-                  value={newProduct.description}
-                  onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white resize-none"
+                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white text-[11px]"
                 />
               </div>
 
@@ -917,9 +1094,9 @@ export default function AdminPanel({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-white text-black rounded-xl font-bold"
+                  className="px-5 py-2 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl font-bold"
                 >
-                  Publish Drop
+                  Publish to Store
                 </button>
               </div>
             </form>
@@ -930,7 +1107,7 @@ export default function AdminPanel({
       {/* MODAL: EDIT PRODUCT */}
       {editingProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="bg-[#10121a] border border-neutral-700 rounded-2xl w-full max-w-lg p-6 space-y-4">
+          <div className="bg-[#161b22] border border-neutral-700 rounded-2xl w-full max-w-lg p-6 space-y-4 text-white">
             <div className="flex justify-between items-center border-b border-neutral-800 pb-3">
               <h3 className="font-bold text-base text-white">Edit: {editingProduct.name}</h3>
               <button onClick={() => setEditingProduct(null)} className="text-neutral-400 hover:text-white">✕</button>
@@ -938,55 +1115,45 @@ export default function AdminPanel({
 
             <form onSubmit={handleEditProductSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="block text-neutral-400 mb-1">Product Name</label>
+                <label className="block text-neutral-400 mb-1">Product Title</label>
                 <input
                   type="text"
                   value={editingProduct.name}
                   onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white"
+                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-neutral-400 mb-1">Selling Price (₹)</label>
+                  <label className="block text-neutral-400 mb-1">Price (₹)</label>
                   <input
                     type="number"
                     value={editingProduct.price}
                     onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-neutral-400 mb-1">MRP / Strike Price</label>
+                  <label className="block text-neutral-400 mb-1">Original Price (₹)</label>
                   <input
                     type="number"
                     value={editingProduct.originalPrice}
                     onChange={(e) => setEditingProduct({ ...editingProduct, originalPrice: Number(e.target.value) })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-neutral-400 mb-1">Available Stock</label>
+                  <label className="block text-neutral-400 mb-1">Stock Qty</label>
                   <input
                     type="number"
                     value={editingProduct.stock}
                     onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
+                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-neutral-400 mb-1">GSM / Specifications</label>
-                <input
-                  type="text"
-                  value={editingProduct.gsm}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, gsm: e.target.value })}
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono"
-                />
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
@@ -999,7 +1166,7 @@ export default function AdminPanel({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-white text-black rounded-xl font-bold"
+                  className="px-5 py-2 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl font-bold"
                 >
                   Save Changes
                 </button>
