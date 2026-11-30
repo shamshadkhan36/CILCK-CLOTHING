@@ -401,6 +401,7 @@ export default function App() {
           scrollToSection('product-catalog');
         }}
         onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
+        onOpenAdmin={() => setIsAdminView(true)}
       />
 
       {/* Product Detail / Customizer Modal */}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Facebook, Instagram, Youtube, MessageCircle, MapPin, Phone } from 'lucide-react';
 import { BRAND_INFO } from '../data/products';
 
-export default function Footer({ onSelectCategory, onOpenTrackOrder }) {
+export default function Footer({ onSelectCategory, onOpenTrackOrder, onOpenAdmin }) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -90,6 +90,13 @@ export default function Footer({ onSelectCategory, onOpenTrackOrder }) {
                   Track Order
                 </button>
               </li>
+              {onOpenAdmin && (
+                <li>
+                  <button onClick={onOpenAdmin} className="text-neutral-500 hover:text-black transition-colors flex items-center gap-1">
+                    <span>🔒 Admin Portal</span>
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
 
