@@ -19,6 +19,32 @@ export const DEFAULT_BRAND_INFO = {
 
 export const BRAND_INFO = DEFAULT_BRAND_INFO;
 
+export const DEFAULT_HOMEPAGE_BANNERS = {
+  promoBanner: {
+    enabled: true,
+    image: "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=1600&auto=format&fit=crop&q=85",
+    showOverlayText: true,
+    badge: "SEASONAL BULK & FEST OFFER",
+    title: "FLAT 15% OFF ON CUSTOM HOODIES, POLOS & COLLEGE MERCH",
+    subtitle: "Free Digital Logo Mockup • 180–350 GSM Fabrics • Pan-India Express Delivery from Mumbai",
+    ctaText: "Explore Featured Drops",
+    ctaAction: "catalog", // 'catalog' | 'bulk' | 'whatsapp' | 't-shirts' | 'outerwear' | 'uniforms'
+    theme: "wine" // 'wine' | 'dark' | 'navy' | 'clean'
+  },
+  heroBanner: {
+    headlineLine1: "Custom Merch",
+    headlineLine2: "for Colleges",
+    headlineLine3: "& Corporates",
+    subtitle: "Custom T-Shirts, Hoodies, Polos, Varsity Jackets & More",
+    caption: "Made For College Fests, Corporate Teams & Events",
+    ctaText: "Explore Products",
+    image: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=1000&auto=format&fit=crop&q=80",
+    badgeTitle: "Direct Mumbai Workshop",
+    badgeSubtitle: "Custom Designed Hoodies & Merch For Events",
+    badgeTag: "Est. 2024"
+  }
+};
+
 // Top Menu Navigation
 export const DESTINY_NAV_LINKS = [
   { id: "all", name: "ALL PRODUCTS" },

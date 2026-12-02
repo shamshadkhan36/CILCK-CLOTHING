@@ -3,8 +3,38 @@ import {
   Package, ShoppingBag, MessageSquare, Settings, TrendingUp, Users, 
   Plus, Edit2, Trash2, CheckCircle2, Clock, AlertCircle, Search, 
   ArrowLeft, ExternalLink, Save, Filter, RefreshCw, Download, 
-  ShieldCheck, CreditCard, FileText, Phone, Lock, Eye
+  ShieldCheck, CreditCard, FileText, Phone, Lock, Eye,
+  Image as ImageIcon, Upload, RotateCcw, Sparkles
 } from 'lucide-react';
+import { DEFAULT_HOMEPAGE_BANNERS } from '../data/products';
+import HomeBanner from './HomeBanner';
+
+const BANNER_PRESETS = [
+  {
+    label: 'College Merch Rack',
+    image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=1600&auto=format&fit=crop&q=85',
+    badge: 'SEASONAL BULK & FEST OFFER',
+    title: 'FLAT 15% OFF ON CUSTOM HOODIES, POLOS & COLLEGE MERCH'
+  },
+  {
+    label: 'Streetwear Hoodies',
+    image: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=1600&auto=format&fit=crop&q=85',
+    badge: 'WINTER & FAREWELL DROP',
+    title: 'CUSTOM VARSITY JACKETS & 380 GSM HOODIES'
+  },
+  {
+    label: 'Corporate Uniforms',
+    image: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1600&auto=format&fit=crop&q=85',
+    badge: 'CORPORATE & TEAM APPAREL',
+    title: 'EMBROIDERED POLOS & UNIFORMS FOR YOUR TEAM'
+  },
+  {
+    label: 'Sports & Jerseys',
+    image: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=1600&auto=format&fit=crop&q=85',
+    badge: 'TOURNAMENT SPECIAL',
+    title: 'CUSTOM SUBLIMATION SPORTS JERSEYS & KITS'
+  }
+];
 
 export default function AdminPanel({
   products,
@@ -17,6 +47,8 @@ export default function AdminPanel({
   onUpdateInquiryStatus,
   brandInfo,
   onUpdateBrandInfo,
+  homepageBanners,
+  onUpdateHomepageBanners,
   onCloseAdmin
 }) {
   // Authentication State
@@ -58,6 +90,14 @@ export default function AdminPanel({
   // Settings State
   const [storeSettings, setStoreSettings] = useState({ ...brandInfo });
   const [savedSettingsNotice, setSavedSettingsNotice] = useState(false);
+
+  // Homepage Banners State
+  const [bannerDraft, setBannerDraft] = useState(() => ({
+    promoBanner: { ...DEFAULT_HOMEPAGE_BANNERS.promoBanner, ...(homepageBanners?.promoBanner || {}) },
+    heroBanner: { ...DEFAULT_HOMEPAGE_BANNERS.heroBanner, ...(homepageBanners?.heroBanner || {}) }
+  }));
+  const [savedBannerNotice, setSavedBannerNotice] = useState(false);
+  const [bannerUploadError, setBannerUploadError] = useState('');
 
   // Calculations for Dashboard
   const totalRevenue = orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
@@ -116,6 +156,46 @@ export default function AdminPanel({
     onUpdateBrandInfo(storeSettings);
     setSavedSettingsNotice(true);
     setTimeout(() => setSavedSettingsNotice(false), 2500);
+  };
+
+  const handleBannerImageUpload = (e, targetKey) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBannerUploadError('');
+    if (file.size > 2 * 1024 * 1024) {
+      setBannerUploadError('Image exceeds 2 MB. Please choose a compressed JPG/PNG/WebP under 2 MB or paste an image URL.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setBannerDraft(prev => ({
+        ...prev,
+        [targetKey]: { ...prev[targetKey], image: reader.result }
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveBanners = (e) => {
+    e.preventDefault();
+    if (onUpdateHomepageBanners) {
+      onUpdateHomepageBanners(bannerDraft);
+    }
+    setSavedBannerNotice(true);
+    setTimeout(() => setSavedBannerNotice(false), 2500);
+  };
+
+  const handleResetBanners = () => {
+    const reset = {
+      promoBanner: { ...DEFAULT_HOMEPAGE_BANNERS.promoBanner },
+      heroBanner: { ...DEFAULT_HOMEPAGE_BANNERS.heroBanner }
+    };
+    setBannerDraft(reset);
+    if (onUpdateHomepageBanners) {
+      onUpdateHomepageBanners(reset);
+    }
+    setSavedBannerNotice(true);
+    setTimeout(() => setSavedBannerNotice(false), 2500);
   };
 
   // Export Orders as CSV
@@ -352,6 +432,27 @@ export default function AdminPanel({
             </button>
 
             <button
+              onClick={() => setActiveTab('banners')}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
+                activeTab === 'banners'
+                  ? 'bg-white text-black shadow-md'
+                  : 'text-neutral-300 hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <ImageIcon className="w-4 h-4 text-rose-400" />
+                <span>Home Banners</span>
+              </div>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-bold ${
+                bannerDraft.promoBanner.enabled
+                  ? (activeTab === 'banners' ? 'bg-emerald-600 text-white' : 'bg-emerald-950 text-emerald-400')
+                  : 'bg-neutral-800 text-neutral-400'
+              }`}>
+                {bannerDraft.promoBanner.enabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('settings')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
                 activeTab === 'settings'
@@ -446,6 +547,37 @@ export default function AdminPanel({
                   <span className="text-[11px] text-purple-400 font-mono">Client products online</span>
                 </div>
 
+              </div>
+
+              {/* Quick Banner Shortcut Card */}
+              <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <img
+                    src={bannerDraft.promoBanner.image}
+                    alt="Current Banner"
+                    className="w-24 h-14 object-cover rounded-xl border border-neutral-700 shrink-0"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white">Homepage Promotional Banner</span>
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
+                        bannerDraft.promoBanner.enabled ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-neutral-800 text-neutral-400'
+                      }`}>
+                        {bannerDraft.promoBanner.enabled ? 'ACTIVE' : 'HIDDEN'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-neutral-400 line-clamp-1 mt-0.5">
+                      {bannerDraft.promoBanner.title || 'Custom Graphic Banner'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setActiveTab('banners')}
+                  className="px-4 py-2 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 self-start sm:self-center"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Change Home Banner</span>
+                </button>
               </div>
 
               {/* Recent Orders Overview */}
@@ -857,7 +989,374 @@ export default function AdminPanel({
             </div>
           )}
 
-          {/* TAB 5: STORE & GATEWAY SETTINGS */}
+          {/* TAB 5: HOME BANNERS MANAGER */}
+          {activeTab === 'banners' && (
+            <div className="space-y-6 animate-in fade-in duration-200">
+              <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                      <ImageIcon className="w-5 h-5 text-rose-400" />
+                      <span>Homepage Promotional Banner</span>
+                    </h2>
+                    <p className="text-xs text-neutral-400">
+                      Upload a custom banner graphic or customize the offer text, image & CTA displayed on your homepage
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleResetBanners}
+                      className="px-3 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-neutral-700"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Reset Default</span>
+                    </button>
+                  </div>
+                </div>
+
+                {savedBannerNotice && (
+                  <div className="p-3 bg-emerald-950 border border-emerald-800 rounded-xl text-emerald-400 text-xs font-bold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Homepage banner saved and live on your storefront!</span>
+                  </div>
+                )}
+
+                {bannerUploadError && (
+                  <div className="p-3 bg-red-950 border border-red-800 rounded-xl text-red-300 text-xs font-medium">
+                    {bannerUploadError}
+                  </div>
+                )}
+
+                {/* Live Preview Window */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-neutral-400">
+                    <span>Live Homepage Banner Preview</span>
+                    <span>{bannerDraft.promoBanner.enabled ? 'Visible on Homepage' : 'Hidden on Homepage'}</span>
+                  </div>
+                  <div className="rounded-2xl overflow-hidden border border-neutral-700 bg-white">
+                    {bannerDraft.promoBanner.enabled ? (
+                      <HomeBanner banner={bannerDraft.promoBanner} />
+                    ) : (
+                      <div className="py-10 text-center text-neutral-500 text-xs bg-neutral-100">
+                        Promotional banner is currently turned OFF. Toggle "Show Banner on Homepage" below to enable it.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Banner Editor Form */}
+                <form onSubmit={handleSaveBanners} className="space-y-5 text-xs pt-2 border-t border-neutral-800">
+                  {/* Toggles Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="flex items-center justify-between p-3.5 bg-[#0d1117] border border-neutral-800 rounded-xl cursor-pointer">
+                      <div>
+                        <span className="font-bold text-white block">Show Banner on Homepage</span>
+                        <span className="text-[11px] text-neutral-400">Turn promotional banner ON or OFF</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={bannerDraft.promoBanner.enabled}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          promoBanner: { ...prev.promoBanner, enabled: e.target.checked }
+                        }))}
+                        className="w-4 h-4 accent-[#5c131d]"
+                      />
+                    </label>
+
+                    <label className="flex items-center justify-between p-3.5 bg-[#0d1117] border border-neutral-800 rounded-xl cursor-pointer">
+                      <div>
+                        <span className="font-bold text-white block">Show Text & Button Overlay</span>
+                        <span className="text-[11px] text-neutral-400">Turn OFF if uploading a pre-designed poster image</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={bannerDraft.promoBanner.showOverlayText}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          promoBanner: { ...prev.promoBanner, showOverlayText: e.target.checked }
+                        }))}
+                        className="w-4 h-4 accent-[#5c131d]"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Image Upload + URL + Presets */}
+                  <div className="space-y-2.5">
+                    <label className="font-bold text-neutral-300 uppercase tracking-wider block">
+                      Banner Image (Upload from Device or Paste URL)
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        type="text"
+                        placeholder="https://... image URL"
+                        value={bannerDraft.promoBanner.image}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          promoBanner: { ...prev.promoBanner, image: e.target.value }
+                        }))}
+                        className="flex-1 bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white text-[11px] focus:outline-none focus:border-neutral-500"
+                      />
+                      <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-xl font-bold cursor-pointer border border-neutral-700 shrink-0">
+                        <Upload className="w-3.5 h-3.5 text-rose-400" />
+                        <span>Upload Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleBannerImageUpload(e, 'promoBanner')}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    {/* Quick Presets */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="text-[11px] text-neutral-400 font-mono">Quick Presets:</span>
+                      {BANNER_PRESETS.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setBannerDraft(prev => ({
+                            ...prev,
+                            promoBanner: {
+                              ...prev.promoBanner,
+                              image: preset.image,
+                              badge: preset.badge,
+                              title: preset.title
+                            }
+                          }))}
+                          className="px-2.5 py-1 rounded-lg bg-[#0d1117] hover:bg-neutral-800 border border-neutral-700 text-[11px] text-neutral-300"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Copy Fields */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                        Offer Badge Tag
+                      </label>
+                      <input
+                        type="text"
+                        value={bannerDraft.promoBanner.badge}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          promoBanner: { ...prev.promoBanner, badge: e.target.value }
+                        }))}
+                        className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                        Banner Color Overlay Theme
+                      </label>
+                      <select
+                        value={bannerDraft.promoBanner.theme}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          promoBanner: { ...prev.promoBanner, theme: e.target.value }
+                        }))}
+                        className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white"
+                      >
+                        <option value="wine">Cilck Wine Maroon</option>
+                        <option value="dark">Midnight Black</option>
+                        <option value="navy">Corporate Navy</option>
+                        <option value="clean">Clean Light Overlay</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                      Banner Headline
+                    </label>
+                    <input
+                      type="text"
+                      value={bannerDraft.promoBanner.title}
+                      onChange={(e) => setBannerDraft(prev => ({
+                        ...prev,
+                        promoBanner: { ...prev.promoBanner, title: e.target.value }
+                      }))}
+                      className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-bold focus:outline-none focus:border-neutral-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                      Banner Subtitle / Offer Details
+                    </label>
+                    <input
+                      type="text"
+                      value={bannerDraft.promoBanner.subtitle}
+                      onChange={(e) => setBannerDraft(prev => ({
+                        ...prev,
+                        promoBanner: { ...prev.promoBanner, subtitle: e.target.value }
+                      }))}
+                      className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                        CTA Button Label
+                      </label>
+                      <input
+                        type="text"
+                        value={bannerDraft.promoBanner.ctaText}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          promoBanner: { ...prev.promoBanner, ctaText: e.target.value }
+                        }))}
+                        className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-neutral-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-neutral-300 uppercase tracking-wider block mb-1.5">
+                        Button Click Action
+                      </label>
+                      <select
+                        value={bannerDraft.promoBanner.ctaAction}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          promoBanner: { ...prev.promoBanner, ctaAction: e.target.value }
+                        }))}
+                        className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white"
+                      >
+                        <option value="catalog">Scroll to All Products</option>
+                        <option value="bulk">Scroll to Bulk Quote Calculator</option>
+                        <option value="whatsapp">Open WhatsApp Order Chat</option>
+                        <option value="t-shirts">Filter T-Shirts Collection</option>
+                        <option value="outerwear">Filter Hoodies & Varsity</option>
+                        <option value="uniforms">Filter Uniforms Collection</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Top Hero Section Customization */}
+                  <div className="pt-5 border-t border-neutral-800 space-y-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-amber-400" />
+                        <span>Top Hero Section Banner (Above Fold)</span>
+                      </h3>
+                      <p className="text-[11px] text-neutral-400">
+                        Also customize your top Hero headline & featured lifestyle rack image
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        type="text"
+                        placeholder="Hero image URL"
+                        value={bannerDraft.heroBanner.image}
+                        onChange={(e) => setBannerDraft(prev => ({
+                          ...prev,
+                          heroBanner: { ...prev.heroBanner, image: e.target.value }
+                        }))}
+                        className="flex-1 bg-[#0d1117] border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white text-[11px] focus:outline-none focus:border-neutral-500"
+                      />
+                      <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-xl font-bold cursor-pointer border border-neutral-700 shrink-0">
+                        <Upload className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Upload Hero Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleBannerImageUpload(e, 'heroBanner')}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-neutral-400 mb-1">Headline Line 1</label>
+                        <input
+                          type="text"
+                          value={bannerDraft.heroBanner.headlineLine1}
+                          onChange={(e) => setBannerDraft(prev => ({
+                            ...prev,
+                            heroBanner: { ...prev.heroBanner, headlineLine1: e.target.value }
+                          }))}
+                          className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-neutral-400 mb-1">Headline Line 2</label>
+                        <input
+                          type="text"
+                          value={bannerDraft.heroBanner.headlineLine2}
+                          onChange={(e) => setBannerDraft(prev => ({
+                            ...prev,
+                            heroBanner: { ...prev.heroBanner, headlineLine2: e.target.value }
+                          }))}
+                          className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-neutral-400 mb-1">Headline Line 3</label>
+                        <input
+                          type="text"
+                          value={bannerDraft.heroBanner.headlineLine3}
+                          onChange={(e) => setBannerDraft(prev => ({
+                            ...prev,
+                            heroBanner: { ...prev.heroBanner, headlineLine3: e.target.value }
+                          }))}
+                          className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-neutral-400 mb-1">Hero Subtitle</label>
+                        <input
+                          type="text"
+                          value={bannerDraft.heroBanner.subtitle}
+                          onChange={(e) => setBannerDraft(prev => ({
+                            ...prev,
+                            heroBanner: { ...prev.heroBanner, subtitle: e.target.value }
+                          }))}
+                          className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-neutral-400 mb-1">Hero CTA Button Text</label>
+                        <input
+                          type="text"
+                          value={bannerDraft.heroBanner.ctaText}
+                          onChange={(e) => setBannerDraft(prev => ({
+                            ...prev,
+                            heroBanner: { ...prev.heroBanner, ctaText: e.target.value }
+                          }))}
+                          className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 pt-2">
+                    <button
+                      type="submit"
+                      className="px-6 py-3 bg-[#5c131d] hover:bg-[#4a0f17] text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all shadow-lg"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Save & Publish Banners</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: STORE & GATEWAY SETTINGS */}
           {activeTab === 'settings' && (
             <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-6 space-y-6 max-w-2xl animate-in fade-in duration-200">
               <div>

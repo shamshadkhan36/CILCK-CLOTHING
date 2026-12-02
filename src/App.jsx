@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import HomeBanner from './components/HomeBanner';
 import CategoryStoryCircles from './components/CategoryStoryCircles';
 import BrandsWorkedWith from './components/BrandsWorkedWith';
 import ProductCard from './components/ProductCard';
@@ -17,6 +18,7 @@ import TrackOrderModal from './components/TrackOrderModal';
 import { 
   INITIAL_PRODUCTS, 
   DEFAULT_BRAND_INFO, 
+  DEFAULT_HOMEPAGE_BANNERS,
   INITIAL_ORDERS, 
   INITIAL_INQUIRIES 
 } from './data/products';
@@ -30,6 +32,23 @@ export default function App() {
       return saved ? JSON.parse(saved) : DEFAULT_BRAND_INFO;
     } catch (e) {
       return DEFAULT_BRAND_INFO;
+    }
+  });
+
+  // Homepage Banners (Promo Banner + Hero Banner, editable via Admin)
+  const [homepageBanners, setHomepageBanners] = useState(() => {
+    try {
+      const saved = localStorage.getItem('cilck_homepage_banners_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          promoBanner: { ...DEFAULT_HOMEPAGE_BANNERS.promoBanner, ...(parsed.promoBanner || {}) },
+          heroBanner: { ...DEFAULT_HOMEPAGE_BANNERS.heroBanner, ...(parsed.heroBanner || {}) }
+        };
+      }
+      return DEFAULT_HOMEPAGE_BANNERS;
+    } catch (e) {
+      return DEFAULT_HOMEPAGE_BANNERS;
     }
   });
 
@@ -89,6 +108,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('cilck_brand_info_v5', JSON.stringify(brandInfo));
   }, [brandInfo]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cilck_homepage_banners_v1', JSON.stringify(homepageBanners));
+    } catch (e) {
+      // Handle storage quota if user uploads an oversized image
+    }
+  }, [homepageBanners]);
 
   useEffect(() => {
     localStorage.setItem('cilck_products_v3', JSON.stringify(products));
@@ -213,6 +240,23 @@ export default function App() {
     }
   };
 
+  const handleBannerAction = (action) => {
+    if (action === 'bulk') {
+      scrollToSection('custom-bulk');
+    } else if (action === 'whatsapp') {
+      window.open(
+        `https://wa.me/${brandInfo.whatsappNumber}?text=${encodeURIComponent('Hi Cilck Clothing! I saw your homepage banner offer and want to order custom merch.')}`,
+        '_blank'
+      );
+    } else if (['t-shirts', 'uniforms', 'outerwear', 'jerseys', 'merchandise'].includes(action)) {
+      setActiveCategory(action);
+      scrollToSection('product-catalog');
+    } else {
+      setActiveCategory('all');
+      scrollToSection('product-catalog');
+    }
+  };
+
   // If Admin View is toggled
   if (isAdminView) {
     return (
@@ -229,6 +273,11 @@ export default function App() {
         onUpdateBrandInfo={(newSettings) => {
           setBrandInfo(newSettings);
           showToast("Settings saved!");
+        }}
+        homepageBanners={homepageBanners}
+        onUpdateHomepageBanners={(updatedBanners) => {
+          setHomepageBanners(updatedBanners);
+          showToast("Homepage banner updated!");
         }}
         onCloseAdmin={() => setIsAdminView(false)}
       />
@@ -276,7 +325,16 @@ export default function App() {
       <main className="flex-1">
         
         {/* 2. Hero Banner matching Screenshot 1 */}
-        <Hero onExploreClick={() => scrollToSection('product-catalog')} />
+        <Hero
+          heroBanner={homepageBanners.heroBanner}
+          onExploreClick={() => scrollToSection('product-catalog')}
+        />
+
+        {/* 2b. Customizable Promotional Homepage Banner (Editable from Admin) */}
+        <HomeBanner
+          banner={homepageBanners.promoBanner}
+          onAction={handleBannerAction}
+        />
 
         {/* 3. "SHOP BY CATEGORY" Circles matching Screenshot 2 */}
         <CategoryStoryCircles
