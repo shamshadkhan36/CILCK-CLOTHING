@@ -54,6 +54,9 @@ export const DEFAULT_SITE_CONFIG = {
     announcementTextColor: "#ffffff",
     announcementHighlightColor: "#facc15",
     logoImage: "",
+    logoHeight: 40,
+    showLogoTextBeside: false,
+    showEstdLabel: true,
     estdLabel: "ESTD 2024"
   },
   sections: {
@@ -244,6 +247,58 @@ export const DEFAULT_SITE_CONFIG = {
       { code: "CILCK10", discount: 10 },
       { code: "FIRSTDROP", discount: 15 }
     ]
+  },
+  productModal: {
+    promoStripText: "🎁 Get Extra 12% OFF • Code: FIRSTORDER",
+    subheaderEyebrow: "CUSTOMIZED PRINTED APPAREL WITH YOUR COMPANY LOGO",
+    ratingText: "4.9 (1,012 Reviews)",
+    deliveredText: "12,240+ Orders Delivered",
+    defaultPriceTiers: [
+      { label: "2 pcs", min: 2, max: 2, pricePerPc: 724.50, discount: "Base" },
+      { label: "3-5 pcs", min: 3, max: 5, pricePerPc: 640.00, discount: "12% less" },
+      { label: "6-10 pcs", min: 6, max: 10, pricePerPc: 549.00, discount: "24% less" },
+      { label: "11-14 pcs", min: 11, max: 14, pricePerPc: 530.00, discount: "27% less" },
+      { label: "15-19 pcs", min: 15, max: 19, pricePerPc: 520.00, discount: "28% less" },
+      { label: "20-29 pcs", min: 20, max: 29, pricePerPc: 494.00, discount: "32% less" },
+      { label: "30-49 pcs", min: 30, max: 49, pricePerPc: 470.00, discount: "35% less" },
+      { label: "50-75 pcs", min: 50, max: 75, pricePerPc: 440.00, discount: "39% less" },
+      { label: "76-100 pcs", min: 76, max: 100, pricePerPc: 410.00, discount: "43% less" }
+    ],
+    defaultColors: [
+      { name: "Black", hex: "#111827" },
+      { name: "Navy", hex: "#1e3a8a" },
+      { name: "Red", hex: "#dc2626" },
+      { name: "Gray", hex: "#9ca3af" },
+      { name: "White", hex: "#ffffff" },
+      { name: "Maroon", hex: "#881337" },
+      { name: "Royal Blue", hex: "#2563eb" },
+      { name: "Orange", hex: "#ea580c" },
+      { name: "Purple", hex: "#9333ea" },
+      { name: "Pink", hex: "#f472b6" },
+      { name: "Yellow", hex: "#eab308" },
+      { name: "Sky Blue", hex: "#38bdf8" },
+      { name: "Dark Green", hex: "#14532d" },
+      { name: "Lime", hex: "#84cc16" },
+      { name: "Green", hex: "#16a34a" }
+    ]
+  },
+  policies: {
+    privacy: {
+      title: "Privacy Policy",
+      content: `Last Updated: December 2026\n\nAt CILCK CLOTHING (cilckclothing.com), we respect your privacy and protect all personal, business, and logo artwork files you share with us.\n\n1. Information We Collect\nWe collect your name, WhatsApp/phone number, delivery address, billing/GST details, and uploaded brand logos strictly to process orders, generate digital mockup previews, and arrange courier dispatch.\n\n2. Artwork & Logo Confidentiality\nLogos and custom artwork uploaded on our website are used solely to print or embroider your ordered apparel and are never shared or resold.\n\n3. Payments & Security\nAll online payments are processed securely via Razorpay (PCI-DSS compliant). We never store your card, UPI PIN, or banking credentials.\n\n4. Contact Us\nFor privacy questions, write to us or message +91 82916 74943 (GTB Nagar, Mumbai 400022).`
+    },
+    terms: {
+      title: "Terms & Conditions",
+      content: `Welcome to CILCK CLOTHING.\n\n1. Custom Order Confirmation\nEvery custom order begins production only after you approve the digital mockup preview sent by our Mumbai design team on WhatsApp.\n\n2. Bulk & Wholesale Pricing\nQuantity tier discounts apply automatically based on total units per SKU. Taxes/GST apply as per Indian regulations (GSTIN: 27CWMPG6300H1ZL).\n\n3. Turnaround Time\nStandard custom apparel orders dispatch in 3–7 business days depending on quantity and branding method (DTF, Puff Print, Embroidery, Sublimation).\n\n4. Color & Print Tolerance\nMinor shade variations (up to 5%) between digital screens and physical fabric/ink may occur.`
+    },
+    refund: {
+      title: "Return & Refund Policy",
+      content: `We stand behind the quality of every piece stitched and printed at our Mumbai workshop.\n\n1. Customized Apparel\nSince custom-printed and embroidered merchandise is made specifically with your brand logo/artwork, returns are accepted only for manufacturing defects, wrong sizes shipped, or print errors caused by our team.\n\n2. Replacement Window\nPlease share an unboxing photo/video within 48 hours of delivery on WhatsApp (+91 82916 74943). Verified issues receive a free replacement or full refund within 5–7 business days.\n\n3. Order Cancellation\nOrders may be cancelled for a 100% refund before printing/embroidery begins.`
+    },
+    shipping: {
+      title: "Shipping Policy",
+      content: `We deliver pan-India directly from our GTB Nagar, Mumbai workshop.\n\n1. Free Shipping\nEnjoy FREE shipping on retail orders above ₹999. Standard shipping below ₹999 is ₹80.\n\n2. Dispatch & Delivery Timelines\n• Mumbai & Maharashtra: 1–3 business days after dispatch\n• Metro Cities (Delhi, Bengaluru, Pune, Hyderabad, Chennai): 3–5 business days\n• Rest of India: 4–7 business days\n\n3. Order Tracking\nOnce dispatched, use the "Track Order" link with your Order ID (e.g., CLK-942810) or phone number to check live delivery status.`
+    }
   }
 };
 

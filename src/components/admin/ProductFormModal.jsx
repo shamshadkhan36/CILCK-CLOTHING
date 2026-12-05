@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Upload, X, Plus, Trash2 } from 'lucide-react';
+import { DEFAULT_SITE_CONFIG } from '../../data/products';
 
 const ALL_SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
 
@@ -16,7 +17,9 @@ export default function ProductFormModal({ initialProduct, onSave, onClose }) {
         mockupFrontColor: initialProduct.mockupFrontColor || '#1e3a5f',
         mockupBackColor: initialProduct.mockupBackColor || '#1e3a5f',
         collarZoomColor: initialProduct.collarZoomColor || '#1e3a5f',
-        usePhotoPreview: Boolean(initialProduct.usePhotoPreview)
+        usePhotoPreview: Boolean(initialProduct.usePhotoPreview),
+        useCustomColors: Boolean(initialProduct.useCustomColors),
+        priceTiers: initialProduct.priceTiers || null
       };
     }
     return {
@@ -333,7 +336,18 @@ export default function ProductFormModal({ initialProduct, onSave, onClose }) {
 
           {/* Swatch Colors */}
           <div className="space-y-2">
-            <label className="block text-neutral-400">Color Swatches</label>
+            <div className="flex items-center justify-between">
+              <label className="block text-neutral-400">Color Swatches</label>
+              <label className="flex items-center gap-1.5 text-[11px] text-neutral-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.useCustomColors)}
+                  onChange={(e) => setForm({ ...form, useCustomColors: e.target.checked })}
+                  className="accent-[#5c131d]"
+                />
+                <span>Use only these colors inside Customizer Modal</span>
+              </label>
+            </div>
             <div className="flex flex-wrap gap-2">
               {form.colors.map((c, idx) => (
                 <span
@@ -375,6 +389,78 @@ export default function ProductFormModal({ initialProduct, onSave, onClose }) {
                 <span>Add</span>
               </button>
             </div>
+          </div>
+
+          {/* Per-Product 9-Tier Bulk Price List Override */}
+          <div className="p-3.5 bg-[#0d1117] border border-neutral-800 rounded-xl space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="font-bold text-neutral-200 block">Custom Quantity-Wise Price List (Optional)</span>
+                <span className="text-[10px] text-neutral-400">Override site-wide bulk tiers for this specific product</span>
+              </div>
+              {form.priceTiers ? (
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, priceTiers: null })}
+                  className="text-red-400 hover:underline text-[11px] font-bold"
+                >
+                  Use Default Site Tiers
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setForm({
+                    ...form,
+                    priceTiers: DEFAULT_SITE_CONFIG.productModal.defaultPriceTiers.map(t => ({ ...t }))
+                  })}
+                  className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-lg text-[11px] font-bold"
+                >
+                  Customize 9-Tier Prices
+                </button>
+              )}
+            </div>
+
+            {form.priceTiers && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                {form.priceTiers.map((tier, idx) => (
+                  <div key={idx} className="bg-[#161b22] border border-neutral-800 rounded-lg p-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-neutral-400 font-mono">
+                      <input
+                        type="text"
+                        value={tier.label}
+                        onChange={(e) => {
+                          const next = [...form.priceTiers];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setForm({ ...form, priceTiers: next });
+                        }}
+                        className="w-16 bg-transparent border-b border-neutral-700 text-white font-bold"
+                      />
+                      <input
+                        type="text"
+                        value={tier.discount}
+                        onChange={(e) => {
+                          const next = [...form.priceTiers];
+                          next[idx] = { ...next[idx], discount: e.target.value };
+                          setForm({ ...form, priceTiers: next });
+                        }}
+                        className="w-16 bg-transparent border-b border-neutral-700 text-emerald-400 text-right"
+                      />
+                    </div>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={tier.pricePerPc}
+                      onChange={(e) => {
+                        const next = [...form.priceTiers];
+                        next[idx] = { ...next[idx], pricePerPc: Number(e.target.value) };
+                        setForm({ ...form, priceTiers: next });
+                      }}
+                      className="w-full bg-[#0d1117] border border-neutral-700 rounded px-2 py-1 text-white font-mono font-bold"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-neutral-800">

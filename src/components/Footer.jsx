@@ -9,6 +9,7 @@ export default function Footer({
   onSelectCategory,
   onOpenTrackOrder,
   onOpenAdmin,
+  onOpenPolicy,
   onSubscribeNewsletter
 }) {
   const [email, setEmail] = useState('');
@@ -162,24 +163,24 @@ export default function Footer({
                 </a>
               </li>
               <li>
-                <a href="#privacy" className="hover:text-black transition-colors">
+                <button type="button" onClick={() => onOpenPolicy && onOpenPolicy('privacy')} className="hover:text-black transition-colors text-left">
                   Privacy Policy
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#terms" className="hover:text-black transition-colors">
+                <button type="button" onClick={() => onOpenPolicy && onOpenPolicy('terms')} className="hover:text-black transition-colors text-left">
                   Terms & Conditions
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#refund" className="hover:text-black transition-colors">
+                <button type="button" onClick={() => onOpenPolicy && onOpenPolicy('refund')} className="hover:text-black transition-colors text-left">
                   Return & Refund
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#shipping" className="hover:text-black transition-colors">
+                <button type="button" onClick={() => onOpenPolicy && onOpenPolicy('shipping')} className="hover:text-black transition-colors text-left">
                   Shipping Policy
-                </a>
+                </button>
               </li>
             </ul>
           </div>

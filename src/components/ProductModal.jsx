@@ -3,56 +3,38 @@ import {
   X, Star, ShoppingBag, MessageCircle, Upload, Mic, CheckCircle2, 
   ArrowRight, ShieldCheck, ChevronRight, Play, Info, Plus, Minus, FileText
 } from 'lucide-react';
-import { DEFAULT_BRAND_INFO } from '../data/products';
+import { DEFAULT_BRAND_INFO, DEFAULT_SITE_CONFIG } from '../data/products';
 
-export default function ProductModal({ product, onClose, onAddToCart, onOpenCart, brandInfo }) {
+export default function ProductModal({ product, onClose, onAddToCart, onOpenCart, brandInfo, modalConfig }) {
   if (!product) return null;
   const brand = brandInfo || DEFAULT_BRAND_INFO;
+  const cfg = modalConfig || DEFAULT_SITE_CONFIG.productModal;
 
-  // 15 Vibrant color options matching Screenshot 2
-  const COLOR_OPTIONS = [
-    { name: "Black", hex: "#111827", preview: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300&auto=format&fit=crop&q=80" },
-    { name: "Navy", hex: "#1e3a8a", preview: "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=300&auto=format&fit=crop&q=80" },
-    { name: "Red", hex: "#dc2626", preview: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=300&auto=format&fit=crop&q=80" },
-    { name: "Gray", hex: "#9ca3af", preview: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=300&auto=format&fit=crop&q=80" },
-    { name: "White", hex: "#ffffff", preview: "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=300&auto=format&fit=crop&q=80" },
-    { name: "Maroon", hex: "#881337", preview: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=300&auto=format&fit=crop&q=80" },
-    { name: "Royal Blue", hex: "#2563eb", preview: "https://images.unsplash.com/photo-1625910513413-7ec224f8e916?w=300&auto=format&fit=crop&q=80" },
-    { name: "Orange", hex: "#ea580c", preview: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=300&auto=format&fit=crop&q=80" },
-    { name: "Purple", hex: "#9333ea", preview: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=300&auto=format&fit=crop&q=80" },
-    { name: "Pink", hex: "#f472b6", preview: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=300&auto=format&fit=crop&q=80" },
-    { name: "Yellow", hex: "#eab308", preview: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=300&auto=format&fit=crop&q=80" },
-    { name: "Sky Blue", hex: "#38bdf8", preview: "https://images.unsplash.com/photo-1625910513413-7ec224f8e916?w=300&auto=format&fit=crop&q=80" },
-    { name: "Dark Green", hex: "#14532d", preview: "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=300&auto=format&fit=crop&q=80" },
-    { name: "Lime", hex: "#84cc16", preview: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=300&auto=format&fit=crop&q=80" },
-    { name: "Green", hex: "#16a34a", preview: "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=300&auto=format&fit=crop&q=80" }
-  ];
+  // Color options: use product-specific colors if >= 4 or custom-edited, else site-wide configurable color list
+  const COLOR_OPTIONS = (product.useCustomColors && product.colors?.length)
+    ? product.colors
+    : (cfg.defaultColors?.length ? cfg.defaultColors : DEFAULT_SITE_CONFIG.productModal.defaultColors);
 
-  // Exact Quantity Tiers from Screenshot 3
-  const PRICE_TIERS = [
-    { label: "2 pcs", min: 2, max: 2, pricePerPc: 724.50, discount: "Base" },
-    { label: "3-5 pcs", min: 3, max: 5, pricePerPc: 640.00, discount: "12% less" },
-    { label: "6-10 pcs", min: 6, max: 10, pricePerPc: 549.00, discount: "24% less" },
-    { label: "11-14 pcs", min: 11, max: 14, pricePerPc: 530.00, discount: "27% less" },
-    { label: "15-19 pcs", min: 15, max: 19, pricePerPc: 520.00, discount: "28% less" },
-    { label: "20-29 pcs", min: 20, max: 29, pricePerPc: 494.00, discount: "32% less" },
-    { label: "30-49 pcs", min: 30, max: 49, pricePerPc: 470.00, discount: "35% less" },
-    { label: "50-75 pcs", min: 50, max: 75, pricePerPc: 440.00, discount: "39% less" },
-    { label: "76-100 pcs", min: 76, max: 100, pricePerPc: 410.00, discount: "43% less" },
-  ];
+  // Quantity-wise Price Tiers: per-product custom tiers if defined, otherwise global Admin-configured tiers
+  const PRICE_TIERS = (product.priceTiers?.length)
+    ? product.priceTiers
+    : (cfg.defaultPriceTiers?.length ? cfg.defaultPriceTiers : DEFAULT_SITE_CONFIG.productModal.defaultPriceTiers);
 
-  const SIZES = [
-    { label: "S (36)", key: "S" },
-    { label: "M (38)", key: "M" },
-    { label: "L (40)", key: "L" },
-    { label: "XL (42)", key: "XL" },
-    { label: "2XL (44)", key: "2XL" },
-    { label: "3XL (46)", key: "3XL" },
-    { label: "4XL (48)", key: "4XL" }
-  ];
+  const SIZES = (product.sizes?.length
+    ? product.sizes.map(s => ({ label: s, key: s }))
+    : [
+        { label: "S (36)", key: "S" },
+        { label: "M (38)", key: "M" },
+        { label: "L (40)", key: "L" },
+        { label: "XL (42)", key: "XL" },
+        { label: "2XL (44)", key: "2XL" },
+        { label: "3XL (46)", key: "3XL" },
+        { label: "4XL (48)", key: "4XL" }
+      ]
+  );
 
   const [selectedColor, setSelectedColor] = useState(COLOR_OPTIONS[0]);
-  const [totalQuantity, setTotalQuantity] = useState(2);
+  const [totalQuantity, setTotalQuantity] = useState(PRICE_TIERS[0]?.min || 2);
   const [sizeDistribution, setSizeDistribution] = useState({ S: 0, M: 2, L: 0, XL: 0, "2XL": 0, "3XL": 0, "4XL": 0 });
   const [uploadedLogo, setUploadedLogo] = useState(null);
   const [voiceNoteText, setVoiceNoteText] = useState("");
@@ -60,15 +42,15 @@ export default function ProductModal({ product, onClose, onAddToCart, onOpenCart
   const [addedToast, setAddedToast] = useState(false);
 
   // Calculate Active Price Tier
-  const activeTier = PRICE_TIERS.find(t => totalQuantity >= t.min && totalQuantity <= t.max) || PRICE_TIERS[PRICE_TIERS.length - 1];
-  const unitPrice = activeTier.pricePerPc;
+  const activeTier = PRICE_TIERS.find(t => totalQuantity >= Number(t.min) && totalQuantity <= Number(t.max)) || PRICE_TIERS[PRICE_TIERS.length - 1];
+  const unitPrice = Number(activeTier.pricePerPc) || 0;
   const totalPrice = Math.round(unitPrice * totalQuantity);
 
   // Next tier upsell computation
   const activeTierIndex = PRICE_TIERS.indexOf(activeTier);
   const nextTier = activeTierIndex < PRICE_TIERS.length - 1 ? PRICE_TIERS[activeTierIndex + 1] : null;
-  const pcsToNextTier = nextTier ? nextTier.min - totalQuantity : 0;
-  const savingsPerPc = nextTier ? (unitPrice - nextTier.pricePerPc).toFixed(2) : 0;
+  const pcsToNextTier = nextTier ? Number(nextTier.min) - totalQuantity : 0;
+  const savingsPerPc = nextTier ? (unitPrice - Number(nextTier.pricePerPc)).toFixed(2) : 0;
 
   // Track distributed sizes sum
   const totalSizesAssigned = Object.values(sizeDistribution).reduce((a, b) => a + b, 0);
@@ -124,8 +106,8 @@ export default function ProductModal({ product, onClose, onAddToCart, onOpenCart
       .join(', ') || `All M (x${totalQuantity})`;
 
     const text = encodeURIComponent(
-      `Hello Cilck Clothing! 🧵\n` +
-      `I want to order custom apparel from ${BRAND_INFO.domain}:\n\n` +
+      `Hello ${brand.name}! 🧵\n` +
+      `I want to order custom apparel from ${brand.domain}:\n\n` +
       `• *Product:* ${product.name}\n` +
       `• *Color:* ${selectedColor.name}\n` +
       `• *Quantity:* ${totalQuantity} pcs\n` +
@@ -151,7 +133,7 @@ export default function ProductModal({ product, onClose, onAddToCart, onOpenCart
         {/* Top Header Notice Strip */}
         <div className="bg-[#5c131d] text-white px-4 py-2 text-xs flex items-center justify-between font-mono">
           <span className="flex items-center gap-1.5 font-bold">
-            🎁 Get Extra 12% OFF • Code: <strong>FIRSTORDER</strong>
+            {cfg.promoStripText || "🎁 Get Extra 12% OFF • Code: FIRSTORDER"}
           </span>
           <button 
             onClick={onClose}
@@ -163,13 +145,13 @@ export default function ProductModal({ product, onClose, onAddToCart, onOpenCart
 
         <div className="p-5 sm:p-7 space-y-6 max-h-[85vh] overflow-y-auto pb-24">
           
-          {/* SECTION 1: Product Title & Hero Mockup (Screenshot 1) */}
+          {/* SECTION 1: Product Title & Hero Mockup */}
           <div className="space-y-3">
             
             {/* Title & Reviews */}
             <div>
               <span className="text-[10px] font-mono uppercase tracking-widest text-[#5c131d] font-bold block">
-                CUSTOMIZED PRINTED APPAREL WITH YOUR COMPANY LOGO
+                {cfg.subheaderEyebrow || "CUSTOMIZED PRINTED APPAREL WITH YOUR COMPANY LOGO"}
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight mt-1">
                 {product.name}
@@ -180,40 +162,48 @@ export default function ProductModal({ product, onClose, onAddToCart, onOpenCart
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                   ))}
-                  <span className="ml-1.5 text-neutral-800">4.9 (1,012 Reviews)</span>
+                  <span className="ml-1.5 text-neutral-800">{cfg.ratingText || "4.9 (1,012 Reviews)"}</span>
                 </div>
                 <span className="text-neutral-400">•</span>
                 <span className="text-emerald-700 font-semibold font-mono text-[11px]">
-                  12,240+ Orders Delivered
+                  {cfg.deliveredText || "12,240+ Orders Delivered"}
                 </span>
               </div>
             </div>
 
-            {/* Mockup Canvas */}
+            {/* Mockup Canvas or Uploaded Photo */}
             <div className="relative aspect-[16/10] bg-[#fbfbfb] border border-neutral-200 rounded-2xl p-4 flex items-center justify-center overflow-hidden">
-              <div className="flex items-center justify-center gap-6 w-full">
-                {/* Front */}
-                <div 
-                  className="w-36 h-44 rounded-xl shadow-md border border-neutral-300 flex flex-col items-center justify-center text-center p-2 relative transition-all"
-                  style={{ backgroundColor: selectedColor.hex }}
-                >
-                  <span className="text-[9px] font-mono uppercase text-white/70 absolute top-2">FRONT VIEW</span>
-                  <div className="border border-dashed border-white/60 px-2 py-1.5 rounded text-[8px] text-white font-mono uppercase tracking-wider bg-black/20">
-                    YOUR LOGO HERE
+              {product.usePhotoPreview && product.images?.[0] ? (
+                <img
+                  src={product.images[0]}
+                  alt={product.name}
+                  className="w-full h-full object-contain rounded-xl"
+                />
+              ) : (
+                <div className="flex items-center justify-center gap-6 w-full">
+                  {/* Front */}
+                  <div 
+                    className="w-36 h-44 rounded-xl shadow-md border border-neutral-300 flex flex-col items-center justify-center text-center p-2 relative transition-all"
+                    style={{ backgroundColor: selectedColor.hex }}
+                  >
+                    <span className="text-[9px] font-mono uppercase text-white/70 absolute top-2">FRONT VIEW</span>
+                    <div className="border border-dashed border-white/60 px-2 py-1.5 rounded text-[8px] text-white font-mono uppercase tracking-wider bg-black/20">
+                      YOUR LOGO HERE
+                    </div>
                   </div>
-                </div>
 
-                {/* Back */}
-                <div 
-                  className="w-36 h-44 rounded-xl shadow-md border border-neutral-300 flex flex-col items-center justify-center text-center p-2 relative transition-all"
-                  style={{ backgroundColor: selectedColor.hex }}
-                >
-                  <span className="text-[9px] font-mono uppercase text-white/70 absolute top-2">BACK VIEW</span>
-                  <div className="border border-dashed border-white/60 px-2 py-2 rounded text-[8px] text-white font-mono uppercase tracking-wider bg-black/20">
-                    YOUR DESIGN HERE
+                  {/* Back */}
+                  <div 
+                    className="w-36 h-44 rounded-xl shadow-md border border-neutral-300 flex flex-col items-center justify-center text-center p-2 relative transition-all"
+                    style={{ backgroundColor: selectedColor.hex }}
+                  >
+                    <span className="text-[9px] font-mono uppercase text-white/70 absolute top-2">BACK VIEW</span>
+                    <div className="border border-dashed border-white/60 px-2 py-2 rounded text-[8px] text-white font-mono uppercase tracking-wider bg-black/20">
+                      YOUR DESIGN HERE
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Collar zoom callout */}
               <div className="absolute bottom-3 left-3 bg-white/95 border border-neutral-300 rounded-lg p-1.5 shadow-sm text-[9px] font-mono">
@@ -338,7 +328,7 @@ export default function ProductModal({ product, onClose, onAddToCart, onOpenCart
                     >
                       <span className="text-[10px] text-neutral-600 block font-bold">{tier.label}</span>
                       <p className="text-sm font-black text-neutral-900 font-mono my-0.5">
-                        ₹{tier.pricePerPc.toFixed(2).replace('.00', '')}
+                        ₹{Number(tier.pricePerPc).toFixed(2).replace('.00', '')}
                       </p>
                       <span className={`text-[9px] font-bold ${isActive ? 'text-emerald-700' : 'text-neutral-500'}`}>
                         {tier.discount}

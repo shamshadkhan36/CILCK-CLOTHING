@@ -58,19 +58,29 @@ export default function Navbar({
         {/* Brand Logo: Custom image if uploaded, or clean wordmark */}
         <a href="#" className="flex items-center gap-2 group">
           {appearance.logoImage ? (
-            <img
-              src={appearance.logoImage}
-              alt={brandInfo.shortName || "Cilck"}
-              className="h-9 sm:h-10 w-auto object-contain"
-            />
+            <>
+              <img
+                src={appearance.logoImage}
+                alt={brandInfo.shortName || "Cilck"}
+                style={{ height: `${Number(appearance.logoHeight) || 40}px` }}
+                className="w-auto object-contain"
+              />
+              {appearance.showLogoTextBeside && (
+                <span className="font-sans font-semibold text-xl sm:text-2xl tracking-tight text-neutral-900 capitalize">
+                  {brandInfo.shortName || "Cilck"}
+                </span>
+              )}
+            </>
           ) : (
             <span className="font-sans font-normal text-3xl sm:text-4xl tracking-tight text-neutral-900 capitalize">
               {brandInfo.shortName || "Cilck"}
             </span>
           )}
-          <span className="text-[10px] font-mono text-neutral-400 ml-1 hidden sm:inline">
-            {appearance.estdLabel || `ESTD ${brandInfo.established || '2024'}`}
-          </span>
+          {appearance.showEstdLabel !== false && (
+            <span className="text-[10px] font-mono text-neutral-400 ml-1 hidden sm:inline">
+              {appearance.estdLabel || `ESTD ${brandInfo.established || '2024'}`}
+            </span>
+          )}
         </a>
 
         {/* Desktop Nav Links */}

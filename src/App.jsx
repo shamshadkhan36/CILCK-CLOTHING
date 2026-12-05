@@ -15,6 +15,7 @@ import Footer from './components/Footer';
 import OrderSuccessModal from './components/OrderSuccessModal';
 import AdminPanel from './components/AdminPanel';
 import TrackOrderModal from './components/TrackOrderModal';
+import PolicyModal from './components/PolicyModal';
 import { 
   INITIAL_PRODUCTS, 
   DEFAULT_BRAND_INFO, 
@@ -72,7 +73,9 @@ export default function App() {
           storeSection: { ...DEFAULT_SITE_CONFIG.storeSection, ...(parsed.storeSection || {}) },
           featureBar: { ...DEFAULT_SITE_CONFIG.featureBar, ...(parsed.featureBar || {}) },
           footer: { ...DEFAULT_SITE_CONFIG.footer, ...(parsed.footer || {}) },
-          checkout: { ...DEFAULT_SITE_CONFIG.checkout, ...(parsed.checkout || {}) }
+          checkout: { ...DEFAULT_SITE_CONFIG.checkout, ...(parsed.checkout || {}) },
+          productModal: { ...DEFAULT_SITE_CONFIG.productModal, ...(parsed.productModal || {}) },
+          policies: { ...DEFAULT_SITE_CONFIG.policies, ...(parsed.policies || {}) }
         };
       }
       return DEFAULT_SITE_CONFIG;
@@ -129,6 +132,7 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(false);
+  const [activePolicyKey, setActivePolicyKey] = useState(null);
   const [isAdminView, setIsAdminView] = useState(false);
   const [completedOrder, setCompletedOrder] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
@@ -573,6 +577,7 @@ export default function App() {
           onSelectCategory={handleCategoryNavigate}
           onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
           onOpenAdmin={() => setIsAdminView(true)}
+          onOpenPolicy={(key) => setActivePolicyKey(key)}
           onSubscribeNewsletter={handleSubscribeNewsletter}
         />
       )}
@@ -582,6 +587,7 @@ export default function App() {
         <ProductModal
           product={selectedProduct}
           brandInfo={brandInfo}
+          modalConfig={siteConfig.productModal}
           onClose={() => setSelectedProduct(null)}
           onAddToCart={handleAddToCart}
         />
@@ -609,6 +615,16 @@ export default function App() {
           orders={orders}
           brandInfo={brandInfo}
           onClose={() => setIsTrackOrderOpen(false)}
+        />
+      )}
+
+      {/* Legal & Policy Reader Modal (Privacy, Terms, Refund, Shipping) */}
+      {activePolicyKey && (
+        <PolicyModal
+          policyKey={activePolicyKey}
+          policies={siteConfig.policies}
+          brandInfo={brandInfo}
+          onClose={() => setActivePolicyKey(null)}
         />
       )}
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Save, Upload, Plus, Trash2, ArrowUp, ArrowDown, CheckCircle2,
   Download, RotateCcw, Shield, Layout, Palette, Menu as MenuIcon,
-  Award, BookOpen, Calculator, Tag, Users
+  Award, BookOpen, Calculator, Tag, Users, Sliders, FileText
 } from 'lucide-react';
 import { DEFAULT_SITE_CONFIG } from '../../data/products';
 
@@ -10,8 +10,10 @@ const SUB_TABS = [
   { id: 'sections', label: 'Sections & Catalog', icon: Layout },
   { id: 'branding', label: 'Logo, Colors & Ticker', icon: Palette },
   { id: 'navigation', label: 'Navbar & Categories', icon: MenuIcon },
+  { id: 'customizer', label: 'Customizer & Price Tiers', icon: Sliders },
   { id: 'brands', label: 'Brands & Feature Bar', icon: Award },
   { id: 'content', label: 'Blogs & Store Info', icon: BookOpen },
+  { id: 'policies', label: 'Policy Pages', icon: FileText },
   { id: 'bulkfooter', label: 'Bulk Quote, Footer & Subscribers', icon: Calculator },
   { id: 'checkout', label: 'Coupons, Security & Backup', icon: Shield }
 ];
@@ -57,7 +59,9 @@ export default function SiteBuilderTab({
     storeSection: { ...DEFAULT_SITE_CONFIG.storeSection, ...(siteConfig?.storeSection || {}) },
     featureBar: { ...DEFAULT_SITE_CONFIG.featureBar, ...(siteConfig?.featureBar || {}) },
     footer: { ...DEFAULT_SITE_CONFIG.footer, ...(siteConfig?.footer || {}) },
-    checkout: { ...DEFAULT_SITE_CONFIG.checkout, ...(siteConfig?.checkout || {}) }
+    checkout: { ...DEFAULT_SITE_CONFIG.checkout, ...(siteConfig?.checkout || {}) },
+    productModal: { ...DEFAULT_SITE_CONFIG.productModal, ...(siteConfig?.productModal || {}) },
+    policies: { ...DEFAULT_SITE_CONFIG.policies, ...(siteConfig?.policies || {}) }
   }));
 
   const [brandDraft, setBrandDraft] = useState({ ...brandInfo });
@@ -74,6 +78,9 @@ export default function SiteBuilderTab({
   const [newBrandName, setNewBrandName] = useState('');
   const [newBrandSub, setNewBrandSub] = useState('');
   const [newBrandColor, setNewBrandColor] = useState('#111827');
+
+  const [newModalColorName, setNewModalColorName] = useState('');
+  const [newModalColorHex, setNewModalColorHex] = useState('#111827');
 
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponDiscount, setNewCouponDiscount] = useState(10);
@@ -382,8 +389,16 @@ export default function SiteBuilderTab({
             </div>
 
             {draft.appearance.logoImage && (
-              <div className="bg-white p-3 rounded-xl inline-block">
-                <img src={draft.appearance.logoImage} alt="Brand Logo" className="h-10 w-auto object-contain" />
+              <div className="bg-white p-3 rounded-xl inline-flex items-center gap-2">
+                <img
+                  src={draft.appearance.logoImage}
+                  alt="Brand Logo"
+                  style={{ height: `${Number(draft.appearance.logoHeight) || 40}px` }}
+                  className="w-auto object-contain"
+                />
+                {draft.appearance.showLogoTextBeside && (
+                  <span className="font-bold text-neutral-900 text-lg">{brandDraft.shortName || 'Cilck'}</span>
+                )}
               </div>
             )}
 
@@ -409,6 +424,51 @@ export default function SiteBuilderTab({
                     appearance: { ...prev.appearance, logoImage: url }
                   })))}
                   className="hidden"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-neutral-800">
+              <div>
+                <label className="block text-neutral-400 mb-1">
+                  Logo Height: <strong className="text-white font-mono">{draft.appearance.logoHeight || 40}px</strong>
+                </label>
+                <input
+                  type="range"
+                  min={24}
+                  max={72}
+                  value={draft.appearance.logoHeight || 40}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    appearance: { ...prev.appearance, logoHeight: Number(e.target.value) }
+                  }))}
+                  className="w-full accent-[#5c131d]"
+                />
+              </div>
+
+              <label className="flex items-center justify-between bg-[#161b22] border border-neutral-800 rounded-xl px-3 py-2 cursor-pointer">
+                <span className="text-neutral-300">Show Text Beside Logo</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.appearance.showLogoTextBeside)}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    appearance: { ...prev.appearance, showLogoTextBeside: e.target.checked }
+                  }))}
+                  className="accent-[#5c131d]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between bg-[#161b22] border border-neutral-800 rounded-xl px-3 py-2 cursor-pointer">
+                <span className="text-neutral-300">Show ESTD Label</span>
+                <input
+                  type="checkbox"
+                  checked={draft.appearance.showEstdLabel !== false}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    appearance: { ...prev.appearance, showEstdLabel: e.target.checked }
+                  }))}
+                  className="accent-[#5c131d]"
                 />
               </label>
             </div>
@@ -1276,7 +1336,263 @@ export default function SiteBuilderTab({
         </div>
       )}
 
-      {/* SUBTAB 7: COUPONS, CHECKOUT, ADMIN PASSWORD & BACKUP */}
+      {/* SUBTAB: PRODUCT CUSTOMIZER, COLORS & 9-TIER PRICE LIST */}
+      {subTab === 'customizer' && (
+        <div className="space-y-6 text-xs">
+          <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-6 space-y-4">
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Product Modal Header, Promo Strip & Badges</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-neutral-400 mb-1">Modal Top Promo Strip</label>
+                <input
+                  type="text"
+                  value={draft.productModal.promoStripText}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    productModal: { ...prev.productModal, promoStripText: e.target.value }
+                  }))}
+                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-neutral-400 mb-1">Eyebrow Subheader</label>
+                <input
+                  type="text"
+                  value={draft.productModal.subheaderEyebrow}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    productModal: { ...prev.productModal, subheaderEyebrow: e.target.value }
+                  }))}
+                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-neutral-400 mb-1">Reviews Display Text</label>
+                <input
+                  type="text"
+                  value={draft.productModal.ratingText}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    productModal: { ...prev.productModal, ratingText: e.target.value }
+                  }))}
+                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-neutral-400 mb-1">Delivered Orders Badge Text</label>
+                <input
+                  type="text"
+                  value={draft.productModal.deliveredText}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    productModal: { ...prev.productModal, deliveredText: e.target.value }
+                  }))}
+                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 9-Tier Quantity Price List Editor */}
+          <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">Default Quantity-Wise Price List (9 Tiers)</h3>
+              <p className="text-[11px] text-neutral-400">
+                Applies to all products inside the Product Customizer unless overridden individually on a product
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {draft.productModal.defaultPriceTiers.map((tier, idx) => (
+                <div key={idx} className="p-3 bg-[#0d1117] border border-neutral-800 rounded-xl space-y-2">
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <label className="text-[10px] text-neutral-500 block">Tier Label</label>
+                      <input
+                        type="text"
+                        value={tier.label}
+                        onChange={(e) => {
+                          const next = [...draft.productModal.defaultPriceTiers];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setDraft(prev => ({ ...prev, productModal: { ...prev.productModal, defaultPriceTiers: next } }));
+                        }}
+                        className="w-full bg-[#161b22] border border-neutral-700 rounded px-2 py-1 text-white font-bold"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-[10px] text-neutral-500 block">Discount Tag</label>
+                      <input
+                        type="text"
+                        value={tier.discount}
+                        onChange={(e) => {
+                          const next = [...draft.productModal.defaultPriceTiers];
+                          next[idx] = { ...next[idx], discount: e.target.value };
+                          setDraft(prev => ({ ...prev, productModal: { ...prev.productModal, defaultPriceTiers: next } }));
+                        }}
+                        className="w-full bg-[#161b22] border border-neutral-700 rounded px-2 py-1 text-emerald-400 font-bold"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <div>
+                      <label className="text-[10px] text-neutral-500 block">Min Qty</label>
+                      <input
+                        type="number"
+                        value={tier.min}
+                        onChange={(e) => {
+                          const next = [...draft.productModal.defaultPriceTiers];
+                          next[idx] = { ...next[idx], min: Number(e.target.value) };
+                          setDraft(prev => ({ ...prev, productModal: { ...prev.productModal, defaultPriceTiers: next } }));
+                        }}
+                        className="w-full bg-[#161b22] border border-neutral-700 rounded px-2 py-1 text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-neutral-500 block">Max Qty</label>
+                      <input
+                        type="number"
+                        value={tier.max}
+                        onChange={(e) => {
+                          const next = [...draft.productModal.defaultPriceTiers];
+                          next[idx] = { ...next[idx], max: Number(e.target.value) };
+                          setDraft(prev => ({ ...prev, productModal: { ...prev.productModal, defaultPriceTiers: next } }));
+                        }}
+                        className="w-full bg-[#161b22] border border-neutral-700 rounded px-2 py-1 text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-neutral-500 block">Price / Pc (₹)</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={tier.pricePerPc}
+                        onChange={(e) => {
+                          const next = [...draft.productModal.defaultPriceTiers];
+                          next[idx] = { ...next[idx], pricePerPc: Number(e.target.value) };
+                          setDraft(prev => ({ ...prev, productModal: { ...prev.productModal, defaultPriceTiers: next } }));
+                        }}
+                        className="w-full bg-[#161b22] border border-neutral-700 rounded px-2 py-1 text-amber-400 font-mono font-bold"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Global Color Swatches Palette */}
+          <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-6 space-y-4">
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Customizer Color Swatches ({draft.productModal.defaultColors.length})</h3>
+            <div className="flex flex-wrap gap-2">
+              {draft.productModal.defaultColors.map((col, idx) => (
+                <div key={`${col.name}-${idx}`} className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0d1117] border border-neutral-700 rounded-xl">
+                  <span className="w-4 h-4 rounded-full border border-neutral-500" style={{ backgroundColor: col.hex }} />
+                  <span className="text-white font-bold">{col.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setDraft(prev => ({
+                      ...prev,
+                      productModal: {
+                        ...prev.productModal,
+                        defaultColors: prev.productModal.defaultColors.filter((_, i) => i !== idx)
+                      }
+                    }))}
+                    className="text-neutral-500 hover:text-red-400"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-neutral-800">
+              <input
+                type="text"
+                placeholder="Color Name (e.g. Olive Green)"
+                value={newModalColorName}
+                onChange={(e) => setNewModalColorName(e.target.value)}
+                className="bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-1.5 text-white"
+              />
+              <input
+                type="color"
+                value={newModalColorHex}
+                onChange={(e) => setNewModalColorHex(e.target.value)}
+                className="w-10 h-8 bg-[#0d1117] border border-neutral-700 rounded-xl cursor-pointer"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newModalColorName.trim()) return;
+                  setDraft(prev => ({
+                    ...prev,
+                    productModal: {
+                      ...prev.productModal,
+                      defaultColors: [...prev.productModal.defaultColors, { name: newModalColorName.trim(), hex: newModalColorHex }]
+                    }
+                  }));
+                  setNewModalColorName('');
+                }}
+                className="px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-xl font-bold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Color Option
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUBTAB: POLICY PAGES (PRIVACY, TERMS, REFUND, SHIPPING) */}
+      {subTab === 'policies' && (
+        <div className="bg-[#161b22] border border-neutral-800 rounded-2xl p-6 space-y-5 text-xs">
+          <div>
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Footer Policy Pages Editor</h3>
+            <p className="text-[11px] text-neutral-400">
+              Edit the full content shown when customers click Privacy Policy, Terms & Conditions, Return & Refund, or Shipping Policy in the Footer
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {[
+              { key: 'privacy', label: 'Privacy Policy Page' },
+              { key: 'terms', label: 'Terms & Conditions Page' },
+              { key: 'refund', label: 'Return & Refund Policy Page' },
+              { key: 'shipping', label: 'Shipping Policy Page' }
+            ].map(({ key, label }) => (
+              <div key={key} className="p-4 bg-[#0d1117] border border-neutral-800 rounded-xl space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-white">{label}</span>
+                  <input
+                    type="text"
+                    value={draft.policies[key]?.title || ''}
+                    onChange={(e) => setDraft(prev => ({
+                      ...prev,
+                      policies: {
+                        ...prev.policies,
+                        [key]: { ...prev.policies[key], title: e.target.value }
+                      }
+                    }))}
+                    className="bg-[#161b22] border border-neutral-700 rounded-lg px-3 py-1 text-white font-bold"
+                  />
+                </div>
+                <textarea
+                  rows={5}
+                  value={draft.policies[key]?.content || ''}
+                  onChange={(e) => setDraft(prev => ({
+                    ...prev,
+                    policies: {
+                      ...prev.policies,
+                      [key]: { ...prev.policies[key], content: e.target.value }
+                    }
+                  }))}
+                  className="w-full bg-[#161b22] border border-neutral-700 rounded-xl px-3 py-2 text-neutral-200 leading-relaxed"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* SUBTAB: COUPONS, CHECKOUT, ADMIN PASSWORD & BACKUP */}
       {subTab === 'checkout' && (
         <div className="space-y-6 text-xs">
           {/* Checkout & Coupons */}
