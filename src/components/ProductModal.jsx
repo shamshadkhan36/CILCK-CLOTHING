@@ -3,10 +3,11 @@ import {
   X, Star, ShoppingBag, MessageCircle, Upload, Mic, CheckCircle2, 
   ArrowRight, ShieldCheck, ChevronRight, Play, Info, Plus, Minus, FileText
 } from 'lucide-react';
-import { BRAND_INFO } from '../data/products';
+import { DEFAULT_BRAND_INFO } from '../data/products';
 
-export default function ProductModal({ product, onClose, onAddToCart, onOpenCart }) {
+export default function ProductModal({ product, onClose, onAddToCart, onOpenCart, brandInfo }) {
   if (!product) return null;
+  const brand = brandInfo || DEFAULT_BRAND_INFO;
 
   // 15 Vibrant color options matching Screenshot 2
   const COLOR_OPTIONS = [
@@ -135,7 +136,7 @@ export default function ProductModal({ product, onClose, onAddToCart, onOpenCart
       (voiceNoteText ? `• *Special Instructions:* ${voiceNoteText}\n` : '') +
       `\nPlease confirm digital mockup and payment details.`
     );
-    window.open(`https://wa.me/${BRAND_INFO.whatsappNumber}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${brand.whatsappNumber}?text=${text}`, '_blank');
   };
 
   return (

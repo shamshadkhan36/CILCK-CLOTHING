@@ -19,6 +19,7 @@ import {
   INITIAL_PRODUCTS, 
   DEFAULT_BRAND_INFO, 
   DEFAULT_HOMEPAGE_BANNERS,
+  DEFAULT_SITE_CONFIG,
   INITIAL_ORDERS, 
   INITIAL_INQUIRIES 
 } from './data/products';
@@ -49,6 +50,44 @@ export default function App() {
       return DEFAULT_HOMEPAGE_BANNERS;
     } catch (e) {
       return DEFAULT_HOMEPAGE_BANNERS;
+    }
+  });
+
+  // Full Website CMS Configuration (Editable via Admin)
+  const [siteConfig, setSiteConfig] = useState(() => {
+    try {
+      const saved = localStorage.getItem('cilck_site_config_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...DEFAULT_SITE_CONFIG,
+          ...parsed,
+          appearance: { ...DEFAULT_SITE_CONFIG.appearance, ...(parsed.appearance || {}) },
+          sections: { ...DEFAULT_SITE_CONFIG.sections, ...(parsed.sections || {}) },
+          categoryStoriesSection: { ...DEFAULT_SITE_CONFIG.categoryStoriesSection, ...(parsed.categoryStoriesSection || {}) },
+          brandsSection: { ...DEFAULT_SITE_CONFIG.brandsSection, ...(parsed.brandsSection || {}) },
+          catalogSection: { ...DEFAULT_SITE_CONFIG.catalogSection, ...(parsed.catalogSection || {}) },
+          bulkSection: { ...DEFAULT_SITE_CONFIG.bulkSection, ...(parsed.bulkSection || {}) },
+          blogsSection: { ...DEFAULT_SITE_CONFIG.blogsSection, ...(parsed.blogsSection || {}) },
+          storeSection: { ...DEFAULT_SITE_CONFIG.storeSection, ...(parsed.storeSection || {}) },
+          featureBar: { ...DEFAULT_SITE_CONFIG.featureBar, ...(parsed.featureBar || {}) },
+          footer: { ...DEFAULT_SITE_CONFIG.footer, ...(parsed.footer || {}) },
+          checkout: { ...DEFAULT_SITE_CONFIG.checkout, ...(parsed.checkout || {}) }
+        };
+      }
+      return DEFAULT_SITE_CONFIG;
+    } catch (e) {
+      return DEFAULT_SITE_CONFIG;
+    }
+  });
+
+  // Newsletter Subscribers (collected from Footer, viewable in Admin)
+  const [subscribers, setSubscribers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('cilck_subscribers_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
     }
   });
 
@@ -116,6 +155,18 @@ export default function App() {
       // Handle storage quota if user uploads an oversized image
     }
   }, [homepageBanners]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cilck_site_config_v1', JSON.stringify(siteConfig));
+    } catch (e) {
+      // Handle storage quota
+    }
+  }, [siteConfig]);
+
+  useEffect(() => {
+    localStorage.setItem('cilck_subscribers_v1', JSON.stringify(subscribers));
+  }, [subscribers]);
 
   useEffect(() => {
     localStorage.setItem('cilck_products_v3', JSON.stringify(products));
@@ -216,9 +267,42 @@ export default function App() {
     showToast(`Order status updated to ${newStatus}`);
   };
 
+  const handleDeleteOrder = (orderId) => {
+    setOrders(prev => prev.filter(o => o.orderId !== orderId));
+    showToast(`Order ${orderId} deleted.`);
+  };
+
+  const handleAddInquiry = (newInq) => {
+    setInquiries(prev => [newInq, ...prev]);
+    showToast(`Bulk quote inquiry logged!`);
+  };
+
   const handleUpdateInquiryStatus = (inqId, newStatus) => {
     setInquiries(prev => prev.map(i => i.id === inqId ? { ...i, status: newStatus } : i));
     showToast(`Inquiry status updated.`);
+  };
+
+  const handleDeleteInquiry = (inqId) => {
+    setInquiries(prev => prev.filter(i => i.id !== inqId));
+    showToast(`Inquiry removed.`);
+  };
+
+  const handleSubscribeNewsletter = (email) => {
+    setSubscribers(prev => [
+      { email, date: new Date().toISOString().split('T')[0] },
+      ...prev.filter(s => s.email !== email)
+    ]);
+    showToast(`Subscribed ${email} to newsletter!`);
+  };
+
+  const handleResetEverything = () => {
+    setBrandInfo(DEFAULT_BRAND_INFO);
+    setHomepageBanners(DEFAULT_HOMEPAGE_BANNERS);
+    setSiteConfig(DEFAULT_SITE_CONFIG);
+    setProducts(INITIAL_PRODUCTS);
+    setOrders(INITIAL_ORDERS);
+    setInquiries(INITIAL_INQUIRIES);
+    showToast("All website content reset to factory defaults!");
   };
 
   // Filtered Products
@@ -267,8 +351,10 @@ export default function App() {
         onDeleteProduct={handleDeleteProduct}
         orders={orders}
         onUpdateOrderStatus={handleUpdateOrderStatus}
+        onDeleteOrder={handleDeleteOrder}
         inquiries={inquiries}
         onUpdateInquiryStatus={handleUpdateInquiryStatus}
+        onDeleteInquiry={handleDeleteInquiry}
         brandInfo={brandInfo}
         onUpdateBrandInfo={(newSettings) => {
           setBrandInfo(newSettings);
@@ -279,10 +365,37 @@ export default function App() {
           setHomepageBanners(updatedBanners);
           showToast("Homepage banner updated!");
         }}
+        siteConfig={siteConfig}
+        onUpdateSiteConfig={(updatedConfig) => {
+          setSiteConfig(updatedConfig);
+          showToast("Website changes published live!");
+        }}
+        subscribers={subscribers}
+        onImportFullBackup={(backup) => {
+          if (backup.brandInfo) setBrandInfo(backup.brandInfo);
+          if (backup.homepageBanners) setHomepageBanners(backup.homepageBanners);
+          if (backup.siteConfig) setSiteConfig(backup.siteConfig);
+          if (backup.products) setProducts(backup.products);
+          if (backup.orders) setOrders(backup.orders);
+          if (backup.inquiries) setInquiries(backup.inquiries);
+          showToast("Backup restored to storefront!");
+        }}
+        onResetEverything={handleResetEverything}
         onCloseAdmin={() => setIsAdminView(false)}
       />
     );
   }
+
+  const sections = siteConfig.sections || DEFAULT_SITE_CONFIG.sections;
+
+  const handleCategoryNavigate = (catId) => {
+    if (typeof catId === 'string' && catId.startsWith('#')) {
+      scrollToSection(catId.slice(1));
+      return;
+    }
+    setActiveCategory(catId);
+    scrollToSection('product-catalog');
+  };
 
   return (
     <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans selection:bg-[#5c131d] selection:text-white">
@@ -295,26 +408,26 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating WhatsApp Widget (Exact Screenshot 1 & 5) */}
-      <a
-        href={`https://wa.me/${brandInfo.whatsappNumber}?text=${encodeURIComponent(`Hi Cilck Clothing! I am visiting ${brandInfo.domain} and want custom merch.`)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-40 bg-[#25d366] hover:bg-[#20ba5a] text-white p-3.5 rounded-full shadow-2xl flex items-center justify-center transition-all hover:scale-110"
-        title="Chat on WhatsApp"
-      >
-        <MessageCircle className="w-6 h-6 fill-white text-[#25d366]" />
-      </a>
+      {/* Floating WhatsApp Widget */}
+      {sections.whatsappFloat !== false && (
+        <a
+          href={`https://wa.me/${brandInfo.whatsappNumber}?text=${encodeURIComponent(`Hi ${brandInfo.name}! I am visiting ${brandInfo.domain} and want custom merch.`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed bottom-6 right-6 z-40 bg-[#25d366] hover:bg-[#20ba5a] text-white p-3.5 rounded-full shadow-2xl flex items-center justify-center transition-all hover:scale-110"
+          title="Chat on WhatsApp"
+        >
+          <MessageCircle className="w-6 h-6 fill-white text-[#25d366]" />
+        </a>
+      )}
 
-      {/* 1. Navbar matching Screenshot 1 */}
+      {/* 1. Navbar */}
       <Navbar
         brandInfo={brandInfo}
+        siteConfig={siteConfig}
         cartCount={totalCartCount}
         onOpenCart={() => setIsCartOpen(true)}
-        onSelectCategory={(catId) => {
-          setActiveCategory(catId);
-          scrollToSection('product-catalog');
-        }}
+        onSelectCategory={handleCategoryNavigate}
         activeCategory={activeCategory}
         onOpenAdmin={() => setIsAdminView(true)}
         searchQuery={searchQuery}
@@ -324,148 +437,151 @@ export default function App() {
       {/* Main Page Flow */}
       <main className="flex-1">
         
-        {/* 2. Hero Banner matching Screenshot 1 */}
-        <Hero
-          heroBanner={homepageBanners.heroBanner}
-          onExploreClick={() => scrollToSection('product-catalog')}
-        />
+        {/* 2. Hero Banner */}
+        {sections.hero !== false && (
+          <Hero
+            heroBanner={homepageBanners.heroBanner}
+            onExploreClick={() => scrollToSection('product-catalog')}
+          />
+        )}
 
-        {/* 2b. Customizable Promotional Homepage Banner (Editable from Admin) */}
-        <HomeBanner
-          banner={homepageBanners.promoBanner}
-          onAction={handleBannerAction}
-        />
+        {/* 2b. Customizable Promotional Homepage Banner */}
+        {sections.promoBanner !== false && (
+          <HomeBanner
+            banner={homepageBanners.promoBanner}
+            onAction={handleBannerAction}
+          />
+        )}
 
-        {/* 3. "SHOP BY CATEGORY" Circles matching Screenshot 2 */}
-        <CategoryStoryCircles
-          activeCategory={activeCategory}
-          onSelectCategory={(catId) => {
-            setActiveCategory(catId);
-            scrollToSection('product-catalog');
-          }}
-        />
+        {/* 3. "SHOP BY CATEGORY" Circles */}
+        {sections.categoryStories !== false && (
+          <CategoryStoryCircles
+            sectionData={siteConfig.categoryStoriesSection}
+            activeCategory={activeCategory}
+            onSelectCategory={handleCategoryNavigate}
+          />
+        )}
 
-        {/* 4. "BRANDS WE WORKED WITH" Logos matching Screenshot 2 */}
-        <BrandsWorkedWith />
+        {/* 4. "BRANDS WE WORKED WITH" Logos */}
+        {sections.brands !== false && (
+          <BrandsWorkedWith sectionData={siteConfig.brandsSection} />
+        )}
 
-        {/* 5. Product Catalog Section matching Screenshot 3 */}
-        <section id="product-catalog" className="py-14 bg-white container mx-auto px-4 lg:px-8">
-          
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <span className="text-[11px] font-mono tracking-widest uppercase text-neutral-500 font-bold">
-                CILCK OFFICIAL APPAREL CATALOG
-              </span>
-              <h2 className="font-sans text-2xl sm:text-3xl font-black text-neutral-900 uppercase tracking-tight mt-0.5">
-                {activeCategory === 'all' ? 'FEATURED MERCHANDISE DROPS' : `${activeCategory.replace('-', ' ')} COLLECTION`}
-              </h2>
+        {/* 5. Product Catalog Section */}
+        {sections.catalog !== false && (
+          <section id="product-catalog" className="py-14 bg-white container mx-auto px-4 lg:px-8">
+            
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+              <div>
+                <span className="text-[11px] font-mono tracking-widest uppercase text-neutral-500 font-bold">
+                  {siteConfig.catalogSection?.eyebrow || "CILCK OFFICIAL APPAREL CATALOG"}
+                </span>
+                <h2 className="font-sans text-2xl sm:text-3xl font-black text-neutral-900 uppercase tracking-tight mt-0.5">
+                  {activeCategory === 'all'
+                    ? (siteConfig.catalogSection?.title || 'FEATURED MERCHANDISE DROPS')
+                    : `${activeCategory.replace('-', ' ')} COLLECTION`}
+                </h2>
+              </div>
+
+              {/* Quick Filter buttons */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+                {(siteConfig.catalogSection?.filterTabs || DEFAULT_SITE_CONFIG.catalogSection.filterTabs).map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveCategory(tab.id)}
+                    className={`px-3 py-1.5 rounded-full font-bold border transition-all whitespace-nowrap ${
+                      activeCategory === tab.id
+                        ? 'bg-black text-white border-black'
+                        : 'bg-neutral-100 text-neutral-700 border-neutral-300 hover:bg-neutral-200'
+                    }`}
+                  >
+                    {tab.label}{tab.id === 'all' ? ` (${products.length})` : ''}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Quick Filter buttons */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-              <button
-                onClick={() => setActiveCategory('all')}
-                className={`px-3 py-1.5 rounded-full font-bold border transition-all ${
-                  activeCategory === 'all'
-                    ? 'bg-black text-white border-black'
-                    : 'bg-neutral-100 text-neutral-700 border-neutral-300 hover:bg-neutral-200'
-                }`}
-              >
-                All ({products.length})
-              </button>
-              <button
-                onClick={() => setActiveCategory('t-shirts')}
-                className={`px-3 py-1.5 rounded-full font-bold border transition-all ${
-                  activeCategory === 't-shirts'
-                    ? 'bg-black text-white border-black'
-                    : 'bg-neutral-100 text-neutral-700 border-neutral-300 hover:bg-neutral-200'
-                }`}
-              >
-                T-Shirts
-              </button>
-              <button
-                onClick={() => setActiveCategory('polo-tshirts')}
-                className={`px-3 py-1.5 rounded-full font-bold border transition-all ${
-                  activeCategory === 'polo-tshirts'
-                    ? 'bg-black text-white border-black'
-                    : 'bg-neutral-100 text-neutral-700 border-neutral-300 hover:bg-neutral-200'
-                }`}
-              >
-                Polos
-              </button>
-              <button
-                onClick={() => setActiveCategory('varsity')}
-                className={`px-3 py-1.5 rounded-full font-bold border transition-all ${
-                  activeCategory === 'varsity'
-                    ? 'bg-black text-white border-black'
-                    : 'bg-neutral-100 text-neutral-700 border-neutral-300 hover:bg-neutral-200'
-                }`}
-              >
-                Varsity
-              </button>
-            </div>
+            {/* Product Cards Grid */}
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-16 bg-neutral-50 rounded-2xl border border-neutral-200">
+                <p className="text-neutral-500 text-sm">No items found matching "{searchQuery}".</p>
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setActiveCategory('all');
+                  }}
+                  className="mt-3 px-4 py-2 bg-neutral-900 text-white rounded-lg text-xs font-bold"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {filteredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onQuickView={(p) => setSelectedProduct(p)}
+                  />
+                ))}
+              </div>
+            )}
+
+          </section>
+        )}
+
+        {/* 6. Custom Bulk Merchandising Builder */}
+        {sections.bulkBuilder !== false && (
+          <CustomBulkSection
+            brandInfo={brandInfo}
+            sectionData={siteConfig.bulkSection}
+            onSubmitInquiry={handleAddInquiry}
+          />
+        )}
+
+        {/* 7. "BLOGS & INSIGHTS" */}
+        {sections.blogs !== false && (
+          <div id="blogs-section">
+            <BlogsSection sectionData={siteConfig.blogsSection} />
           </div>
-
-          {/* Product Cards Grid matching Screenshot 3 */}
-          {filteredProducts.length === 0 ? (
-            <div className="text-center py-16 bg-neutral-50 rounded-2xl border border-neutral-200">
-              <p className="text-neutral-500 text-sm">No items found matching "{searchQuery}".</p>
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setActiveCategory('all');
-                }}
-                className="mt-3 px-4 py-2 bg-neutral-900 text-white rounded-lg text-xs font-bold"
-              >
-                Reset Filters
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onQuickView={(p) => setSelectedProduct(p)}
-                />
-              ))}
-            </div>
-          )}
-
-        </section>
-
-        {/* 6. Custom Bulk Merchandising Builder (Destiny Style) */}
-        <CustomBulkSection />
-
-        {/* 7. "BLOGS & INSIGHTS" matching Screenshot 4 */}
-        <div id="blogs-section">
-          <BlogsSection />
-        </div>
+        )}
 
         {/* 8. Mumbai Store Info */}
-        <div id="about-store">
-          <StoreInfo />
-        </div>
+        {sections.storeInfo !== false && (
+          <div id="about-store">
+            <StoreInfo
+              brandInfo={brandInfo}
+              sectionData={siteConfig.storeSection}
+              logoImage={siteConfig.appearance?.logoImage}
+            />
+          </div>
+        )}
 
-        {/* 9. Value Proposition Bar matching Screenshot 5 */}
-        <FeatureBar />
+        {/* 9. Value Proposition Bar */}
+        {sections.featureBar !== false && (
+          <FeatureBar sectionData={siteConfig.featureBar} />
+        )}
 
       </main>
 
-      {/* 10. Footer matching Screenshot 5 */}
-      <Footer
-        onSelectCategory={(catId) => {
-          setActiveCategory(catId);
-          scrollToSection('product-catalog');
-        }}
-        onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
-        onOpenAdmin={() => setIsAdminView(true)}
-      />
+      {/* 10. Footer */}
+      {sections.footer !== false && (
+        <Footer
+          brandInfo={brandInfo}
+          footerData={siteConfig.footer}
+          logoImage={siteConfig.appearance?.logoImage}
+          onSelectCategory={handleCategoryNavigate}
+          onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
+          onOpenAdmin={() => setIsAdminView(true)}
+          onSubscribeNewsletter={handleSubscribeNewsletter}
+        />
+      )}
 
       {/* Product Detail / Customizer Modal */}
       {selectedProduct && (
         <ProductModal
           product={selectedProduct}
+          brandInfo={brandInfo}
           onClose={() => setSelectedProduct(null)}
           onAddToCart={handleAddToCart}
         />
@@ -476,6 +592,8 @@ export default function App() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}
+        brandInfo={brandInfo}
+        checkoutConfig={siteConfig.checkout}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onClearCart={handleClearCart}
@@ -498,6 +616,7 @@ export default function App() {
       {completedOrder && (
         <OrderSuccessModal
           orderDetails={completedOrder}
+          brandInfo={brandInfo}
           onClose={() => setCompletedOrder(null)}
         />
       )}

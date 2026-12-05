@@ -4,10 +4,12 @@ import {
   Plus, Edit2, Trash2, CheckCircle2, Clock, AlertCircle, Search, 
   ArrowLeft, ExternalLink, Save, Filter, RefreshCw, Download, 
   ShieldCheck, CreditCard, FileText, Phone, Lock, Eye,
-  Image as ImageIcon, Upload, RotateCcw, Sparkles
+  Image as ImageIcon, Upload, RotateCcw, Sparkles, Sliders
 } from 'lucide-react';
-import { DEFAULT_HOMEPAGE_BANNERS } from '../data/products';
+import { DEFAULT_HOMEPAGE_BANNERS, DEFAULT_SITE_CONFIG } from '../data/products';
 import HomeBanner from './HomeBanner';
+import SiteBuilderTab from './admin/SiteBuilderTab';
+import ProductFormModal from './admin/ProductFormModal';
 
 const BANNER_PRESETS = [
   {
@@ -43,12 +45,19 @@ export default function AdminPanel({
   onDeleteProduct,
   orders,
   onUpdateOrderStatus,
+  onDeleteOrder,
   inquiries,
   onUpdateInquiryStatus,
+  onDeleteInquiry,
   brandInfo,
   onUpdateBrandInfo,
   homepageBanners,
   onUpdateHomepageBanners,
+  siteConfig,
+  onUpdateSiteConfig,
+  subscribers,
+  onImportFullBackup,
+  onResetEverything,
   onCloseAdmin
 }) {
   // Authentication State
@@ -64,27 +73,8 @@ export default function AdminPanel({
   const [orderFilter, setOrderFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   
-  // New Product Modal State
+  // Product Add/Edit Modal State
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newProduct, setNewProduct] = useState({
-    name: '',
-    category: 't-shirts',
-    subHeaderTitle: 'CUSTOM T-SHIRT',
-    fabricPill: '180 GSM COTTON',
-    packBadge: 'Pack Of 2',
-    price: 1299,
-    originalPrice: 1999,
-    gsm: '180 GSM Bio-Washed',
-    fit: 'Regular Comfort Fit',
-    stock: 50,
-    badge: 'New Arrival',
-    images: ['https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=800&auto=format&fit=crop&q=80'],
-    description: '',
-    sizes: ['S', 'M', 'L', 'XL', '2XL'],
-    colors: [{ name: 'Black', hex: '#111827' }, { name: 'Navy', hex: '#1e3a8a' }]
-  });
-
-  // Edit Product Modal State
   const [editingProduct, setEditingProduct] = useState(null);
 
   // Settings State
@@ -108,7 +98,13 @@ export default function AdminPanel({
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (passwordInput === 'admin' || passwordInput === 'admin123' || passwordInput === 'cilck2024') {
+    const configuredPasscode = siteConfig?.adminPasscode || DEFAULT_SITE_CONFIG.adminPasscode;
+    if (
+      passwordInput === configuredPasscode ||
+      passwordInput === 'admin' ||
+      passwordInput === 'admin123' ||
+      passwordInput === 'cilck2024'
+    ) {
       setIsAuthenticated(true);
       sessionStorage.setItem('cilck_admin_auth', 'true');
       setAuthError('');
@@ -126,29 +122,6 @@ export default function AdminPanel({
   const handleLogout = () => {
     setIsAuthenticated(false);
     sessionStorage.removeItem('cilck_admin_auth');
-  };
-
-  const handleCreateProductSubmit = (e) => {
-    e.preventDefault();
-    if (!newProduct.name || !newProduct.price) return;
-    const productToSave = {
-      ...newProduct,
-      id: `clk-custom-${Date.now().toString().slice(-4)}`,
-      rating: 5.0,
-      reviewsCount: 1,
-      price: Number(newProduct.price),
-      originalPrice: Number(newProduct.originalPrice) || Number(newProduct.price) * 1.5,
-      stock: Number(newProduct.stock) || 50
-    };
-    onAddProduct(productToSave);
-    setShowAddModal(false);
-  };
-
-  const handleEditProductSubmit = (e) => {
-    e.preventDefault();
-    if (!editingProduct) return;
-    onUpdateProduct(editingProduct);
-    setEditingProduct(null);
   };
 
   const handleSaveSettings = (e) => {
@@ -453,6 +426,25 @@ export default function AdminPanel({
             </button>
 
             <button
+              onClick={() => setActiveTab('cms')}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
+                activeTab === 'cms'
+                  ? 'bg-white text-black shadow-md'
+                  : 'text-neutral-300 hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Sliders className="w-4 h-4 text-emerald-400" />
+                <span>Website CMS (Edit All)</span>
+              </div>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-bold ${
+                activeTab === 'cms' ? 'bg-black text-white' : 'bg-emerald-950 text-emerald-400'
+              }`}>
+                FULL
+              </span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('settings')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
                 activeTab === 'settings'
@@ -571,13 +563,22 @@ export default function AdminPanel({
                     </p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setActiveTab('banners')}
-                  className="px-4 py-2 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 self-start sm:self-center"
-                >
-                  <ImageIcon className="w-3.5 h-3.5" />
-                  <span>Change Home Banner</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                  <button
+                    onClick={() => setActiveTab('banners')}
+                    className="px-4 py-2 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl text-xs font-bold flex items-center gap-2"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>Change Home Banner</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('cms')}
+                    className="px-4 py-2 bg-white text-black hover:bg-neutral-200 rounded-xl text-xs font-bold flex items-center gap-2"
+                  >
+                    <Sliders className="w-3.5 h-3.5" />
+                    <span>Edit Website CMS</span>
+                  </button>
+                </div>
               </div>
 
               {/* Recent Orders Overview */}
@@ -787,14 +788,29 @@ export default function AdminPanel({
                             </td>
 
                             <td className="py-3.5 px-4">
-                              <a
-                                href={`https://wa.me/${order.customerPhone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${order.customerName}! Update on your Cilck Clothing order #${order.orderId}:\nStatus: *${order.status}*\nTotal: ₹${order.total}\nTracking: https://${brandInfo.domain}/#track`)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 font-bold text-[11px] inline-flex items-center gap-1"
-                              >
-                                WhatsApp
-                              </a>
+                              <div className="flex items-center gap-2">
+                                <a
+                                  href={`https://wa.me/${order.customerPhone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${order.customerName}! Update on your Cilck Clothing order #${order.orderId}:\nStatus: *${order.status}*\nTotal: ₹${order.total}\nTracking: https://${brandInfo.domain}/#track`)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 font-bold text-[11px] inline-flex items-center gap-1"
+                                >
+                                  WhatsApp
+                                </a>
+                                {onDeleteOrder && (
+                                  <button
+                                    onClick={() => {
+                                      if (window.confirm(`Delete order ${order.orderId}?`)) {
+                                        onDeleteOrder(order.orderId);
+                                      }
+                                    }}
+                                    className="p-1.5 text-neutral-500 hover:text-red-400 rounded-lg hover:bg-neutral-800"
+                                    title="Delete order"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))
@@ -889,7 +905,7 @@ export default function AdminPanel({
                         className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-lg text-xs font-semibold flex items-center gap-1"
                       >
                         <Edit2 className="w-3 h-3" />
-                        <span>Edit Price & Stock</span>
+                        <span>Edit Full Details</span>
                       </button>
 
                       <button
@@ -955,6 +971,19 @@ export default function AdminPanel({
                         >
                           Send WhatsApp Quote
                         </a>
+                        {onDeleteInquiry && (
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Delete inquiry ${inq.id}?`)) {
+                                onDeleteInquiry(inq.id);
+                              }
+                            }}
+                            className="p-1.5 text-neutral-500 hover:text-red-400 rounded-lg hover:bg-neutral-800"
+                            title="Delete inquiry"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -1486,193 +1515,48 @@ export default function AdminPanel({
             </div>
           )}
 
+          {/* TAB 7: FULL WEBSITE CMS (EDIT EVERYTHING) */}
+          {activeTab === 'cms' && (
+            <SiteBuilderTab
+              siteConfig={siteConfig}
+              onUpdateSiteConfig={onUpdateSiteConfig}
+              brandInfo={brandInfo}
+              onUpdateBrandInfo={onUpdateBrandInfo}
+              products={products}
+              orders={orders}
+              inquiries={inquiries}
+              homepageBanners={bannerDraft}
+              subscribers={subscribers}
+              onImportFullBackup={onImportFullBackup}
+              onResetEverything={onResetEverything}
+            />
+          )}
+
         </main>
       </div>
 
       {/* MODAL: ADD PRODUCT */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="bg-[#161b22] border border-neutral-700 rounded-2xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto text-white">
-            <div className="flex justify-between items-center border-b border-neutral-800 pb-3">
-              <h3 className="font-bold text-base text-white">Add New Product to Store</h3>
-              <button onClick={() => setShowAddModal(false)} className="text-neutral-400 hover:text-white">✕</button>
-            </div>
-
-            <form onSubmit={handleCreateProductSubmit} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-neutral-400 mb-1">Product Title *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Customized Heavyweight French Terry Hoodie"
-                  value={newProduct.name}
-                  onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
-                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-neutral-400 mb-1">Category</label>
-                  <select
-                    value={newProduct.category}
-                    onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
-                  >
-                    <option value="t-shirts">T-Shirts</option>
-                    <option value="uniforms">Uniforms</option>
-                    <option value="outerwear">Hoodies & Varsity</option>
-                    <option value="jerseys">Sports Jerseys</option>
-                    <option value="merchandise">Custom Merch</option>
-                    <option value="bulk-quotes">Bulk & Fests</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-neutral-400 mb-1">Fabric Pill / GSM</label>
-                  <input
-                    type="text"
-                    value={newProduct.fabricPill}
-                    onChange={(e) => setNewProduct({ ...newProduct, fabricPill: e.target.value })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-neutral-400 mb-1">Selling Price (₹) *</label>
-                  <input
-                    type="number"
-                    required
-                    value={newProduct.price}
-                    onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-neutral-400 mb-1">Original Price (₹)</label>
-                  <input
-                    type="number"
-                    value={newProduct.originalPrice}
-                    onChange={(e) => setNewProduct({ ...newProduct, originalPrice: e.target.value })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-neutral-400 mb-1">Available Stock</label>
-                  <input
-                    type="number"
-                    value={newProduct.stock}
-                    onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-neutral-400 mb-1">Image URL</label>
-                <input
-                  type="url"
-                  required
-                  value={newProduct.images[0]}
-                  onChange={(e) => setNewProduct({ ...newProduct, images: [e.target.value] })}
-                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white text-[11px]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 bg-neutral-800 rounded-xl text-neutral-300 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl font-bold"
-                >
-                  Publish to Store
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <ProductFormModal
+          initialProduct={null}
+          onSave={(prod) => {
+            onAddProduct(prod);
+            setShowAddModal(false);
+          }}
+          onClose={() => setShowAddModal(false)}
+        />
       )}
 
       {/* MODAL: EDIT PRODUCT */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="bg-[#161b22] border border-neutral-700 rounded-2xl w-full max-w-lg p-6 space-y-4 text-white">
-            <div className="flex justify-between items-center border-b border-neutral-800 pb-3">
-              <h3 className="font-bold text-base text-white">Edit: {editingProduct.name}</h3>
-              <button onClick={() => setEditingProduct(null)} className="text-neutral-400 hover:text-white">✕</button>
-            </div>
-
-            <form onSubmit={handleEditProductSubmit} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-neutral-400 mb-1">Product Title</label>
-                <input
-                  type="text"
-                  value={editingProduct.name}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
-                  className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-neutral-400 mb-1">Price (₹)</label>
-                  <input
-                    type="number"
-                    value={editingProduct.price}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-neutral-400 mb-1">Original Price (₹)</label>
-                  <input
-                    type="number"
-                    value={editingProduct.originalPrice}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, originalPrice: Number(e.target.value) })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-neutral-400 mb-1">Stock Qty</label>
-                  <input
-                    type="number"
-                    value={editingProduct.stock}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })}
-                    className="w-full bg-[#0d1117] border border-neutral-700 rounded-xl px-3 py-2 text-white font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
-                <button
-                  type="button"
-                  onClick={() => setEditingProduct(null)}
-                  className="px-4 py-2 bg-neutral-800 rounded-xl text-neutral-300 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl font-bold"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <ProductFormModal
+          initialProduct={editingProduct}
+          onSave={(updated) => {
+            onUpdateProduct(updated);
+            setEditingProduct(null);
+          }}
+          onClose={() => setEditingProduct(null)}
+        />
       )}
 
     </div>

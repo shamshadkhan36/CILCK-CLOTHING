@@ -1,14 +1,26 @@
 import React, { useState } from 'react';
-import { Facebook, Instagram, Youtube, MessageCircle, MapPin, Phone } from 'lucide-react';
-import { BRAND_INFO } from '../data/products';
+import { Facebook, Instagram, Youtube, MapPin, Phone } from 'lucide-react';
+import { DEFAULT_BRAND_INFO, DEFAULT_SITE_CONFIG } from '../data/products';
 
-export default function Footer({ onSelectCategory, onOpenTrackOrder, onOpenAdmin }) {
+export default function Footer({
+  brandInfo,
+  footerData,
+  logoImage,
+  onSelectCategory,
+  onOpenTrackOrder,
+  onOpenAdmin,
+  onSubscribeNewsletter
+}) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+
+  const brand = brandInfo || DEFAULT_BRAND_INFO;
+  const footer = footerData || DEFAULT_SITE_CONFIG.footer;
 
   const handleSubscribe = (e) => {
     e.preventDefault();
     if (email) {
+      if (onSubscribeNewsletter) onSubscribeNewsletter(email);
       setSubscribed(true);
       setTimeout(() => setSubscribed(false), 3000);
       setEmail('');
@@ -19,42 +31,46 @@ export default function Footer({ onSelectCategory, onOpenTrackOrder, onOpenAdmin
     <footer className="bg-white text-neutral-800 border-t border-neutral-200 text-xs">
       <div className="container mx-auto px-4 lg:px-8 py-12 lg:py-16">
         
-        {/* 5-Column Grid matching Screenshot 5 */}
+        {/* 5-Column Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
           
           {/* Col 1: Brand Info & Socials */}
           <div className="space-y-4">
-            <h3 className="font-sans text-3xl font-normal text-neutral-900 capitalize tracking-tight">
-              {BRAND_INFO.shortName || "Cilck"}
-            </h3>
+            {logoImage ? (
+              <img src={logoImage} alt={brand.shortName || "Cilck"} className="h-10 w-auto object-contain" />
+            ) : (
+              <h3 className="font-sans text-3xl font-normal text-neutral-900 capitalize tracking-tight">
+                {brand.shortName || "Cilck"}
+              </h3>
+            )}
             
             <p className="text-neutral-600 text-xs leading-relaxed">
-              Cilck Clothing specializes in high-quality apparel and custom merchandise for corporates, institutions, and bulk buyers.
+              {footer.aboutText}
             </p>
 
             <div className="flex items-center gap-3 pt-2 text-neutral-800">
-              <a href="#" className="p-2 rounded-full hover:bg-neutral-100 transition-colors" title="Facebook">
+              <a href={footer.facebookUrl || '#'} target="_blank" rel="noopener noreferrer" className="p-2 rounded-full hover:bg-neutral-100 transition-colors" title="Facebook">
                 <Facebook className="w-4 h-4" />
               </a>
-              <a href="#" className="p-2 rounded-full hover:bg-neutral-100 transition-colors" title="Instagram">
+              <a href={footer.instagramUrl || '#'} target="_blank" rel="noopener noreferrer" className="p-2 rounded-full hover:bg-neutral-100 transition-colors" title="Instagram">
                 <Instagram className="w-4 h-4" />
               </a>
-              <a href="#" className="p-2 rounded-full hover:bg-neutral-100 transition-colors" title="YouTube">
+              <a href={footer.youtubeUrl || '#'} target="_blank" rel="noopener noreferrer" className="p-2 rounded-full hover:bg-neutral-100 transition-colors" title="YouTube">
                 <Youtube className="w-4 h-4" />
               </a>
             </div>
 
             <div className="pt-2 text-[11px] text-neutral-500 space-y-1">
               <p className="flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
-                <span>GTB Nagar Station, Mumbai 400022</span>
+                <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                <span>{brand.city || 'Mumbai'} {brand.pincode || '400022'}</span>
               </p>
               <p className="flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-neutral-400" />
-                <span>{BRAND_INFO.phone}</span>
+                <Phone className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                <span>{brand.phone}</span>
               </p>
               <p className="flex items-center gap-1.5 text-neutral-600 font-mono">
-                <span className="font-bold text-neutral-800">GSTIN:</span> {BRAND_INFO.gstNumber}
+                <span className="font-bold text-neutral-800">GSTIN:</span> {brand.gstNumber}
               </p>
             </div>
           </div>
@@ -141,7 +157,7 @@ export default function Footer({ onSelectCategory, onOpenTrackOrder, onOpenAdmin
             </h4>
             <ul className="space-y-2.5 text-neutral-600">
               <li>
-                <a href={`https://wa.me/${BRAND_INFO.whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors">
+                <a href={`https://wa.me/${brand.whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors">
                   Contact Us
                 </a>
               </li>
@@ -171,10 +187,10 @@ export default function Footer({ onSelectCategory, onOpenTrackOrder, onOpenAdmin
           {/* Col 5: NEWSLETTER matching Screenshot 5 */}
           <div className="space-y-3">
             <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">
-              NEWSLETTER
+              {footer.newsletterTitle || 'NEWSLETTER'}
             </h4>
             <p className="text-neutral-600 text-xs leading-relaxed">
-              Join the Cilck Clothing. Get VIP access to our new launches and limited-time offers. Subscribe now.
+              {footer.newsletterDesc}
             </p>
 
             <form onSubmit={handleSubscribe} className="space-y-2">
@@ -199,7 +215,7 @@ export default function Footer({ onSelectCategory, onOpenTrackOrder, onOpenAdmin
 
         {/* Bottom Copyright & Payment Strip matching Screenshot 5 */}
         <div className="mt-12 pt-6 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
-          <p>© 2026 Cilck Clothing | All Rights Reserved &nbsp;•&nbsp; <span className="font-mono font-medium text-neutral-700">GST: {BRAND_INFO.gstNumber}</span></p>
+          <p>{footer.copyrightText} &nbsp;•&nbsp; <span className="font-mono font-medium text-neutral-700">GST: {brand.gstNumber}</span></p>
 
           <div className="flex items-center gap-3">
             <span className="font-bold text-blue-700 bg-neutral-100 px-2 py-0.5 rounded text-[10px]">VISA</span>

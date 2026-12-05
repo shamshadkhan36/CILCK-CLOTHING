@@ -36,50 +36,59 @@ export default function ProductCard({ product, onQuickView }) {
           </span>
         </div>
 
-        {/* 2. MOCKUP APPAREL CANVAS (Front & Back Mockups + Zoomed Collar Callout with Red Arrow) */}
+        {/* 2. MOCKUP APPAREL CANVAS OR UPLOADED PHOTO PREVIEW */}
         <div className="relative aspect-[4/3] bg-[#fbfbfb] rounded-lg p-2 overflow-hidden flex items-center justify-center border border-neutral-100">
           
-          {/* Front & Back Garments Display */}
-          <div className="flex items-center justify-center gap-3 w-full h-full">
-            {/* Front Mockup */}
-            <div 
-              className="relative w-28 h-36 rounded-md shadow-sm border border-neutral-200 flex flex-col items-center justify-center text-center p-1.5 transition-transform group-hover:scale-105"
-              style={{ backgroundColor: product.mockupFrontColor || "#1e3a5f" }}
-            >
-              <div className="border border-dashed border-white/50 px-1.5 py-1 rounded text-[7px] text-white font-mono uppercase tracking-wider">
-                YOUR LOGO HERE
-              </div>
-            </div>
-
-            {/* Back Mockup */}
-            <div 
-              className="relative w-28 h-36 rounded-md shadow-sm border border-neutral-200 flex flex-col items-center justify-center text-center p-1.5 transition-transform group-hover:scale-105"
-              style={{ backgroundColor: product.mockupBackColor || "#1e3a5f" }}
-            >
-              <div className="border border-dashed border-white/50 px-2 py-2 rounded text-[7px] text-white font-mono uppercase tracking-wider">
-                YOUR DESIGN HERE
-              </div>
-            </div>
-          </div>
-
-          {/* Zoomed Collar Callout Circle with Curved Red Pointer (Exact Screenshot 3) */}
-          <div className="absolute bottom-2 left-2 flex items-end gap-1 pointer-events-none">
-            {/* Round Zoom Bubble */}
-            <div 
-              className="w-10 h-10 rounded-full border-2 border-emerald-700 shadow-md overflow-hidden bg-cover bg-center shrink-0"
-              style={{ backgroundColor: product.collarZoomColor || "#1e3a5f" }}
+          {product.usePhotoPreview && product.images?.[0] ? (
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              className="w-full h-full object-cover rounded-md group-hover:scale-105 transition-transform duration-300"
             />
-            
-            {/* Curved Red Arrow Indicator */}
-            <svg className="w-5 h-6 text-red-600 shrink-0 -ml-1 -mb-1" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2L10.59 3.41L18.17 11H2V13H18.17L10.59 20.59L12 22L22 12L12 2Z" transform="rotate(-45 12 12)" />
-            </svg>
-          </div>
+          ) : (
+            <>
+              {/* Front & Back Garments Display */}
+              <div className="flex items-center justify-center gap-3 w-full h-full">
+                {/* Front Mockup */}
+                <div 
+                  className="relative w-28 h-36 rounded-md shadow-sm border border-neutral-200 flex flex-col items-center justify-center text-center p-1.5 transition-transform group-hover:scale-105"
+                  style={{ backgroundColor: product.mockupFrontColor || "#1e3a5f" }}
+                >
+                  <div className="border border-dashed border-white/50 px-1.5 py-1 rounded text-[7px] text-white font-mono uppercase tracking-wider">
+                    YOUR LOGO HERE
+                  </div>
+                </div>
 
-          {/* Sizes Box Badge (Exact Screenshot 3) */}
+                {/* Back Mockup */}
+                <div 
+                  className="relative w-28 h-36 rounded-md shadow-sm border border-neutral-200 flex flex-col items-center justify-center text-center p-1.5 transition-transform group-hover:scale-105"
+                  style={{ backgroundColor: product.mockupBackColor || "#1e3a5f" }}
+                >
+                  <div className="border border-dashed border-white/50 px-2 py-2 rounded text-[7px] text-white font-mono uppercase tracking-wider">
+                    YOUR DESIGN HERE
+                  </div>
+                </div>
+              </div>
+
+              {/* Zoomed Collar Callout Circle with Curved Red Pointer */}
+              <div className="absolute bottom-2 left-2 flex items-end gap-1 pointer-events-none">
+                <div 
+                  className="w-10 h-10 rounded-full border-2 border-emerald-700 shadow-md overflow-hidden bg-cover bg-center shrink-0"
+                  style={{ backgroundColor: product.collarZoomColor || "#1e3a5f" }}
+                />
+                <svg className="w-5 h-6 text-red-600 shrink-0 -ml-1 -mb-1" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2L10.59 3.41L18.17 11H2V13H18.17L10.59 20.59L12 22L22 12L12 2Z" transform="rotate(-45 12 12)" />
+                </svg>
+              </div>
+            </>
+          )}
+
+          {/* Sizes Box Badge */}
           <div className="absolute bottom-2 right-2 bg-white/95 border border-neutral-300 rounded p-1 text-[8px] text-center shadow-sm max-w-[120px]">
             <span className="font-bold text-neutral-800 block text-[7.5px] uppercase">Available Sizes</span>
-            <span className="font-mono font-bold text-neutral-900 block tracking-tight">S | M | L | XL | 2XL</span>
+            <span className="font-mono font-bold text-neutral-900 block tracking-tight">
+              {(product.sizes?.length ? product.sizes : ['S', 'M', 'L', 'XL', '2XL']).join(' | ')}
+            </span>
             <span className="text-[6.5px] text-neutral-500 line-clamp-1">For Events & Gatherings</span>
           </div>
 

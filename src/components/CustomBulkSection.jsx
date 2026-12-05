@@ -1,48 +1,41 @@
 import React, { useState } from 'react';
-import { Sparkles, MessageCircle, Layers, Scissors, Check, ShieldCheck } from 'lucide-react';
-import { BRAND_INFO } from '../data/products';
+import { Sparkles, MessageCircle } from 'lucide-react';
+import { DEFAULT_BRAND_INFO, DEFAULT_SITE_CONFIG } from '../data/products';
 
-export default function CustomBulkSection() {
-  const [garmentType, setGarmentType] = useState('College Fest T-Shirts');
-  const [printType, setPrintType] = useState('High Density Puff Print');
+export default function CustomBulkSection({ brandInfo, sectionData, onSubmitInquiry }) {
+  const brand = brandInfo || DEFAULT_BRAND_INFO;
+  const bulk = sectionData || DEFAULT_SITE_CONFIG.bulkSection;
+  const garments = bulk.garments?.length ? bulk.garments : DEFAULT_SITE_CONFIG.bulkSection.garments;
+  const printMethods = bulk.printMethods?.length ? bulk.printMethods : DEFAULT_SITE_CONFIG.bulkSection.printMethods;
+
+  const [garmentType, setGarmentType] = useState(garments[0]?.name || 'College Fest T-Shirts');
+  const [printType, setPrintType] = useState(printMethods[0] || 'High Density Puff Print');
   const [quantity, setQuantity] = useState(50);
   const [notes, setNotes] = useState('');
 
-  const garments = [
-    { name: 'Round Neck T-Shirts', baseGsm: '180 GSM Bio Cotton', estPrice: 280 },
-    { name: 'Polo T-Shirts', baseGsm: '220 GSM Honeycomb Pique', estPrice: 420 },
-    { name: 'Oversized T-Shirts', baseGsm: '240 GSM Heavy Cotton', estPrice: 450 },
-    { name: 'Dry Fit T-Shirts', baseGsm: '160 GSM Micro-Poly', estPrice: 250 },
-    { name: 'Sublimation T-Shirts', baseGsm: 'All-Over Digital Print', estPrice: 320 },
-    { name: 'College Fest T-Shirts', baseGsm: '190 GSM Fest Grade', estPrice: 290 },
-    { name: 'School & Preschool Uniforms', baseGsm: 'Twill & Oxford Poly-Cotton', estPrice: 480 },
-    { name: 'PT Uniforms', baseGsm: 'House Color Activewear', estPrice: 380 },
-    { name: 'Corporate Uniforms', baseGsm: 'Wrinkle-Resistant Formal', estPrice: 650 },
-    { name: 'Sports Jerseys', baseGsm: 'Dri-Fit Jacquard Mesh', estPrice: 450 },
-    { name: 'Hoodies & Sweatshirts', baseGsm: '380 GSM French Terry', estPrice: 850 },
-    { name: 'Varsity Jackets', baseGsm: 'Melton Wool + PU Leather', estPrice: 1650 },
-    { name: 'Customized Caps', baseGsm: '100% Chino Cotton Twill', estPrice: 220 },
-    { name: 'Customized Bags', baseGsm: '12oz Duck Canvas', estPrice: 190 },
-    { name: 'Customized Mugs', baseGsm: '350 ml Ceramic Mug', estPrice: 120 },
-    { name: 'Corporate Merchandise Kits', baseGsm: 'Curated 5-Piece Welcome Box', estPrice: 1250 }
-  ];
-
-  const printMethods = [
-    'High Density Puff Print',
-    'Computerized Embroidery & Crest Badges',
-    'Direct to Film (DTF) Multi-color',
-    'Screen / Plastisol Printing',
-    'All-Over Dye Sublimation'
-  ];
-
   const selectedGarment = garments.find(g => g.name === garmentType) || garments[0];
-  const estimatedUnitPrice = selectedGarment.estPrice;
+  const estimatedUnitPrice = Number(selectedGarment?.estPrice) || 280;
   const estimatedTotal = estimatedUnitPrice * quantity;
 
   const handleSendBulkInquiry = (e) => {
     e.preventDefault();
+    if (onSubmitInquiry) {
+      onSubmitInquiry({
+        id: `INQ-${Math.floor(300 + Math.random() * 699)}`,
+        brandOrEvent: notes || 'Bulk Storefront Quote Request',
+        contactPerson: 'Website Visitor',
+        phone: brand.phone,
+        garmentType,
+        brandingType: printType,
+        quantity,
+        budget: `₹${estimatedTotal.toLocaleString('en-IN')}`,
+        date: new Date().toISOString().split('T')[0],
+        status: 'New Inquiry',
+        notes: notes || `${quantity} pcs of ${garmentType} with ${printType}`
+      });
+    }
     const text = encodeURIComponent(
-      `Hello Cilck Clothing Workshop! ✂️\n` +
+      `Hello ${brand.name} Workshop! ✂️\n` +
       `I want to request a BULK / CUSTOM MERCHANDISE QUOTE:\n\n` +
       `• *Product Type:* ${garmentType}\n` +
       `• *Fabric / GSM:* ${selectedGarment.baseGsm}\n` +
@@ -52,7 +45,7 @@ export default function CustomBulkSection() {
       (notes ? `• *Design Notes / Organization:* ${notes}\n` : '') +
       `\nPlease share turnaround time, digital mockup preview, and official quote.`
     );
-    window.open(`https://wa.me/${BRAND_INFO.whatsappNumber}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${brand.whatsappNumber}?text=${text}`, '_blank');
   };
 
   return (
@@ -62,15 +55,15 @@ export default function CustomBulkSection() {
         {/* Section Heading */}
         <div className="max-w-3xl mx-auto text-center space-y-3 mb-12">
           <span className="text-[11px] font-mono uppercase font-bold tracking-widest text-[#5c131d] bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
-            MUMBAI WORKSHOP DIRECT • ESTD 2024
+            {bulk.badge}
           </span>
 
           <h2 className="font-sans text-3xl sm:text-4xl font-black uppercase text-neutral-900 tracking-tight">
-            CUSTOM MERCHANDISE, UNIFORMS & BULK APPAREL
+            {bulk.title}
           </h2>
 
           <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed max-w-2xl mx-auto">
-            From School & Corporate Uniforms to College Fest Tees, Sports Jerseys, Varsity Jackets, Caps & Mugs. Manufactured with low MOQ at our GTB Nagar, Mumbai facility.
+            {bulk.subtitle}
           </p>
         </div>
 
@@ -82,7 +75,7 @@ export default function CustomBulkSection() {
             <div className="bg-white border border-neutral-200 rounded-2xl p-6 space-y-4 shadow-sm">
               <h3 className="text-base font-bold text-neutral-900 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-500" />
-                <span>Why Partner With Cilck Clothing?</span>
+                <span>{bulk.whyTitle || "Why Partner With Cilck Clothing?"}</span>
               </h3>
 
               <div className="space-y-3.5 text-xs text-neutral-700">
@@ -120,8 +113,8 @@ export default function CustomBulkSection() {
               </div>
 
               <div className="pt-3 border-t border-neutral-100 text-[11px] text-neutral-500 flex items-center justify-between">
-                <span>📍 GTB Nagar Railway Station</span>
-                <span className="font-mono font-bold text-neutral-800">WhatsApp: {BRAND_INFO.phone}</span>
+                <span>📍 {brand.city || 'Mumbai'}</span>
+                <span className="font-mono font-bold text-neutral-800">WhatsApp: {brand.phone}</span>
               </div>
             </div>
           </div>
@@ -229,7 +222,7 @@ export default function CustomBulkSection() {
                 className="w-full py-3.5 px-4 bg-[#25d366] hover:bg-[#20ba5a] text-white rounded-xl font-bold text-xs sm:text-sm tracking-wide transition-all shadow-md flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-4 h-4 fill-white" />
-                <span>Get Instant Quote & Mockup on WhatsApp ({BRAND_INFO.phone})</span>
+                <span>Get Instant Quote & Mockup on WhatsApp ({brand.phone})</span>
               </button>
             </form>
           </div>

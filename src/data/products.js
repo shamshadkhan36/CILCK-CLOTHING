@@ -45,6 +45,208 @@ export const DEFAULT_HOMEPAGE_BANNERS = {
   }
 };
 
+export const DEFAULT_SITE_CONFIG = {
+  adminPasscode: "admin123",
+  appearance: {
+    primaryColor: "#5c131d",
+    announcementEnabled: true,
+    announcementBg: "#000000",
+    announcementTextColor: "#ffffff",
+    announcementHighlightColor: "#facc15",
+    logoImage: "",
+    estdLabel: "ESTD 2024"
+  },
+  sections: {
+    hero: true,
+    promoBanner: true,
+    categoryStories: true,
+    brands: true,
+    catalog: true,
+    bulkBuilder: true,
+    blogs: true,
+    storeInfo: true,
+    featureBar: true,
+    footer: true,
+    whatsappFloat: true
+  },
+  navLinks: [
+    { id: "all", name: "ALL PRODUCTS" },
+    { id: "t-shirts", name: "T-SHIRTS" },
+    { id: "uniforms", name: "UNIFORMS" },
+    { id: "outerwear", name: "HOODIES & VARSITY" },
+    { id: "jerseys", name: "SPORTS JERSEYS" },
+    { id: "merchandise", name: "CUSTOM MERCH" },
+    { id: "bulk-quotes", name: "BULK & FESTS" }
+  ],
+  categoryStoriesSection: {
+    title: "SHOP BY CATEGORY",
+    items: [
+      {
+        id: "t-shirts",
+        name: "ROUND NECK",
+        img: "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=300&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "t-shirts",
+        name: "POLO TEES",
+        img: "https://images.unsplash.com/photo-1625910513413-7ec224f8e916?w=300&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "t-shirts",
+        name: "OVERSIZED",
+        img: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "outerwear",
+        name: "VARSITY",
+        img: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=300&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "outerwear",
+        name: "HOODIES",
+        img: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=300&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "uniforms",
+        name: "UNIFORMS",
+        img: "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=300&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "jerseys",
+        name: "JERSEYS",
+        img: "https://images.unsplash.com/photo-1544441893-675973e31985?w=300&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "merchandise",
+        name: "CUSTOM MERCH",
+        img: "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=300&auto=format&fit=crop&q=80"
+      }
+    ]
+  },
+  brandsSection: {
+    title: "BRANDS WE WORKED WITH",
+    items: [
+      { id: "b1", name: "IMS Ghaziabad", sub: "GROUP OF INSTITUTIONS", color: "#1e3a5f", fontStyle: "serif" },
+      { id: "b2", name: "NYKAA", sub: "", color: "#e91e63", fontStyle: "italic-black" },
+      { id: "b3", name: "Crompton", sub: "", color: "#004b87", fontStyle: "bold" },
+      { id: "b4", name: "apollo", sub: "TYRES", color: "#581c87", fontStyle: "lowercase-black" },
+      { id: "b5", name: "Radisson", sub: "MUMBAI GOREGAON", color: "#1e3a8a", fontStyle: "serif" },
+      { id: "b6", name: "airtel", sub: "", color: "#e11d48", fontStyle: "lowercase-bold" }
+    ]
+  },
+  catalogSection: {
+    eyebrow: "CILCK OFFICIAL APPAREL CATALOG",
+    title: "FEATURED MERCHANDISE DROPS",
+    filterTabs: [
+      { id: "all", label: "All" },
+      { id: "t-shirts", label: "T-Shirts" },
+      { id: "uniforms", label: "Uniforms" },
+      { id: "outerwear", label: "Hoodies & Varsity" },
+      { id: "jerseys", label: "Jerseys" },
+      { id: "merchandise", label: "Custom Merch" }
+    ]
+  },
+  bulkSection: {
+    badge: "MUMBAI WORKSHOP DIRECT • ESTD 2024",
+    title: "CUSTOM MERCHANDISE, UNIFORMS & BULK APPAREL",
+    subtitle: "From School & Corporate Uniforms to College Fest Tees, Sports Jerseys, Varsity Jackets, Caps & Mugs. Manufactured with low MOQ at our GTB Nagar, Mumbai facility.",
+    whyTitle: "Why Partner With Cilck Clothing?",
+    garments: [
+      { name: "Round Neck T-Shirts", baseGsm: "180 GSM Bio Cotton", estPrice: 280 },
+      { name: "Polo T-Shirts", baseGsm: "220 GSM Honeycomb Pique", estPrice: 420 },
+      { name: "Oversized T-Shirts", baseGsm: "240 GSM Heavy Cotton", estPrice: 450 },
+      { name: "Dry Fit T-Shirts", baseGsm: "160 GSM Micro-Poly", estPrice: 250 },
+      { name: "Sublimation T-Shirts", baseGsm: "All-Over Digital Print", estPrice: 320 },
+      { name: "College Fest T-Shirts", baseGsm: "190 GSM Fest Grade", estPrice: 290 },
+      { name: "School & Preschool Uniforms", baseGsm: "Twill & Oxford Poly-Cotton", estPrice: 480 },
+      { name: "PT Uniforms", baseGsm: "House Color Activewear", estPrice: 380 },
+      { name: "Corporate Uniforms", baseGsm: "Wrinkle-Resistant Formal", estPrice: 650 },
+      { name: "Sports Jerseys", baseGsm: "Dri-Fit Jacquard Mesh", estPrice: 450 },
+      { name: "Hoodies & Sweatshirts", baseGsm: "380 GSM French Terry", estPrice: 850 },
+      { name: "Varsity Jackets", baseGsm: "Melton Wool + PU Leather", estPrice: 1650 },
+      { name: "Customized Caps", baseGsm: "100% Chino Cotton Twill", estPrice: 220 },
+      { name: "Customized Bags", baseGsm: "12oz Duck Canvas", estPrice: 190 },
+      { name: "Customized Mugs", baseGsm: "350 ml Ceramic Mug", estPrice: 120 },
+      { name: "Corporate Merchandise Kits", baseGsm: "Curated 5-Piece Welcome Box", estPrice: 1250 }
+    ],
+    printMethods: [
+      "High Density Puff Print",
+      "Computerized Embroidery & Crest Badges",
+      "Direct to Film (DTF) Multi-color",
+      "Screen / Plastisol Printing",
+      "All-Over Dye Sublimation"
+    ]
+  },
+  blogsSection: {
+    title: "BLOGS & INSIGHTS",
+    posts: [
+      {
+        id: "blog-1",
+        title: "Essential Clothing Pieces Every Wardrobe Needs",
+        author: "Akash Kumar",
+        date: "Mar 26, 2026",
+        excerpt: "A well-balanced wardrobe doesn't require excessive options—it starts with a few essential clothing pieces that are versatile, comfortable, and timeless. These staples...",
+        content: "A well-balanced wardrobe doesn't require excessive options—it starts with a few essential clothing pieces that are versatile, comfortable, and timeless. From 180 GSM bio-washed round neck tees to crisp 240 GSM pique polos and heavy French terry hoodies, investing in high-grade GSM fabrics ensures longevity and all-day comfort.",
+        image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "blog-2",
+        title: "How Modern Technology Powers Apparel Design",
+        author: "Akash Kumar",
+        date: "Mar 26, 2026",
+        excerpt: "In today's fashion industry, printing plays a major role in defining a brand's identity. From bold graphics to minimal logos, the quality...",
+        content: "Modern Direct-to-Film (DTF), high-density puff screen printing, and computerized multi-head embroidery allow brands, college festivals, and corporates to achieve crisp retail-grade prints even on low minimum order quantities.",
+        image: "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600&auto=format&fit=crop&q=80"
+      },
+      {
+        id: "blog-3",
+        title: "The Ultimate Hoodie Guide: Style, Comfort & Streetwear Trends",
+        author: "Akash Kumar",
+        date: "Mar 26, 2026",
+        excerpt: "Hoodies have become one of the most essential pieces in modern fashion. Once considered basic sportswear, they are now a key element...",
+        content: "Heavyweight 380–420 GSM fleece and French Terry hoodies paired with drop-shoulder silhouettes and collegiate embroidery have become the top choice for college farewells, startup teams, and streetwear collections across India.",
+        image: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=600&auto=format&fit=crop&q=80"
+      }
+    ]
+  },
+  storeSection: {
+    badge: "Flagship Store & Workshop",
+    title: "VISIT CILCK CLOTHING MUMBAI",
+    description: "Experience our fabric textures, oversized fits, and custom tailoring in person. Located right at GTB Nagar Railway Station.",
+    stationText: "GTB Nagar Railway Station (1 min walk)",
+    landmarkText: "Opposite Indian Overseas Bank",
+    pincodeText: "400022, Mumbai"
+  },
+  featureBar: {
+    bgColor: "#182029",
+    items: [
+      { title: "PREMIUM PRINTED EDITION", desc: "High-grade fabrics with consistent finishing." },
+      { title: "COMFORTABLE FITS", desc: "Designed for everyday comfort and movement." },
+      { title: "BULK & CUSTOM ORDER", desc: "Scalable production with customization support." }
+    ]
+  },
+  footer: {
+    aboutText: "Cilck Clothing specializes in high-quality apparel and custom merchandise for corporates, institutions, and bulk buyers.",
+    newsletterTitle: "NEWSLETTER",
+    newsletterDesc: "Join the Cilck Clothing. Get VIP access to our new launches and limited-time offers. Subscribe now.",
+    copyrightText: "© 2026 Cilck Clothing | All Rights Reserved",
+    facebookUrl: "#",
+    instagramUrl: "#",
+    youtubeUrl: "#"
+  },
+  checkout: {
+    shippingFee: 80,
+    enableRazorpay: true,
+    enableCod: true,
+    enableWhatsapp: true,
+    coupons: [
+      { code: "MUMBAI10", discount: 10 },
+      { code: "CILCK10", discount: 10 },
+      { code: "FIRSTDROP", discount: 15 }
+    ]
+  }
+};
+
 // Top Menu Navigation
 export const DESTINY_NAV_LINKS = [
   { id: "all", name: "ALL PRODUCTS" },

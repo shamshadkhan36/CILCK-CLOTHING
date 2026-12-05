@@ -1,17 +1,15 @@
 import React from 'react';
 import { MapPin, Phone, Clock, Globe, MessageCircle, Navigation, ExternalLink } from 'lucide-react';
-import { BRAND_INFO } from '../data/products';
+import { DEFAULT_BRAND_INFO, DEFAULT_SITE_CONFIG } from '../data/products';
 
-export default function StoreInfo() {
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BRAND_INFO.address)}`;
-
-  const handleCall = () => {
-    window.location.href = `tel:${BRAND_INFO.phone}`;
-  };
+export default function StoreInfo({ brandInfo, sectionData, logoImage }) {
+  const brand = brandInfo || DEFAULT_BRAND_INFO;
+  const storeSec = sectionData || DEFAULT_SITE_CONFIG.storeSection;
+  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(brand.address)}`;
 
   const handleWhatsApp = () => {
-    const text = encodeURIComponent(`Hi Cilck Clothing! I would like to visit your GTB Nagar, Mumbai store or speak to customer service.`);
-    window.open(`https://wa.me/${BRAND_INFO.whatsappNumber}?text=${text}`, '_blank');
+    const text = encodeURIComponent(`Hi ${brand.name}! I would like to visit your store or speak to customer service.`);
+    window.open(`https://wa.me/${brand.whatsappNumber}?text=${text}`, '_blank');
   };
 
   return (
@@ -27,15 +25,15 @@ export default function StoreInfo() {
               
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-800 border border-neutral-700 text-xs text-neutral-300">
                 <MapPin className="w-3.5 h-3.5 text-red-500" />
-                <span className="font-mono uppercase font-bold text-[11px]">Flagship Store & Workshop</span>
+                <span className="font-mono uppercase font-bold text-[11px]">{storeSec.badge}</span>
               </div>
 
               <div>
                 <h3 className="font-display text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
-                  VISIT CILCK CLOTHING MUMBAI
+                  {storeSec.title}
                 </h3>
                 <p className="text-neutral-400 text-xs sm:text-sm mt-2 leading-relaxed">
-                  Experience our fabric textures, oversized fits, and custom tailoring in person. Located right at GTB Nagar Railway Station.
+                  {storeSec.description}
                 </p>
               </div>
 
@@ -48,7 +46,7 @@ export default function StoreInfo() {
                   <div>
                     <strong className="text-white block font-medium">Physical Address:</strong>
                     <p className="text-neutral-300 leading-snug mt-0.5">
-                      {BRAND_INFO.address}
+                      {brand.address}
                     </p>
                   </div>
                 </div>
@@ -59,7 +57,7 @@ export default function StoreInfo() {
                   <div>
                     <strong className="text-white block font-medium">Store & Workshop Hours:</strong>
                     <p className="text-neutral-300 leading-snug mt-0.5 font-mono">
-                      {BRAND_INFO.timings}
+                      {brand.timings}
                     </p>
                   </div>
                 </div>
@@ -70,8 +68,8 @@ export default function StoreInfo() {
                     <Phone className="w-4 h-4 text-sky-400 shrink-0" />
                     <div>
                       <span className="text-[10px] text-neutral-500 block uppercase font-mono">Call / Inquiries</span>
-                      <a href={`tel:${BRAND_INFO.phone}`} className="text-white font-mono font-bold hover:underline">
-                        {BRAND_INFO.phone}
+                      <a href={`tel:${brand.phone}`} className="text-white font-mono font-bold hover:underline">
+                        {brand.phone}
                       </a>
                     </div>
                   </div>
@@ -81,7 +79,7 @@ export default function StoreInfo() {
                     <div>
                       <span className="text-[10px] text-neutral-500 block uppercase font-mono">GST Registration</span>
                       <span className="text-white font-mono font-bold">
-                        {BRAND_INFO.gstNumber}
+                        {brand.gstNumber}
                       </span>
                     </div>
                   </div>
@@ -115,25 +113,25 @@ export default function StoreInfo() {
 
             {/* Right Col: Visual Map / Badge Graphic */}
             <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-neutral-950 rounded-2xl border border-neutral-800 text-center relative">
-              <div className="w-32 h-32 rounded-full bg-neutral-900 border-2 border-neutral-700 p-2 shadow-2xl mb-4 relative group">
-                <img src="/logo.svg" alt="Cilck Clothing" className="w-full h-full object-contain" />
+              <div className="w-32 h-32 rounded-full bg-neutral-900 border-2 border-neutral-700 p-2 shadow-2xl mb-4 relative group overflow-hidden">
+                <img src={logoImage || "/logo.svg"} alt={brand.name} className="w-full h-full object-contain" />
                 <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-emerald-500 border-2 border-black flex items-center justify-center">
                   <span className="w-2 h-2 rounded-full bg-white animate-ping"></span>
                 </span>
               </div>
 
               <h4 className="font-display text-lg font-bold text-white tracking-wide">
-                CILCK CLOTHING
+                {brand.name}
               </h4>
               <p className="text-xs text-neutral-400 font-mono mt-1">
-                ESTD 2024 • GTB NAGAR MUMBAI
+                ESTD {brand.established || '2024'} • {brand.city?.toUpperCase() || 'MUMBAI'}
               </p>
 
               <div className="mt-4 pt-4 border-t border-neutral-800/80 w-full text-left space-y-1.5 text-[11px] text-neutral-400">
-                <p>🚇 <strong>Station:</strong> GTB Nagar Railway Station (1 min walk)</p>
-                <p>🏦 <strong>Landmark:</strong> Opposite Indian Overseas Bank</p>
-                <p>📍 <strong>Pincode:</strong> 400022, Mumbai</p>
-                <p>🧾 <strong>GSTIN:</strong> <span className="text-white font-mono">{BRAND_INFO.gstNumber}</span></p>
+                <p>🚇 <strong>Station:</strong> {storeSec.stationText}</p>
+                <p>🏦 <strong>Landmark:</strong> {storeSec.landmarkText}</p>
+                <p>📍 <strong>Pincode:</strong> {storeSec.pincodeText}</p>
+                <p>🧾 <strong>GSTIN:</strong> <span className="text-white font-mono">{brand.gstNumber}</span></p>
               </div>
             </div>
 

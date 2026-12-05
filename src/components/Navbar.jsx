@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Search, Heart, ShoppingBag, Menu, X, Lock } from 'lucide-react';
-import { DESTINY_NAV_LINKS } from '../data/products';
+import { DESTINY_NAV_LINKS, DEFAULT_SITE_CONFIG } from '../data/products';
 
 export default function Navbar({
   brandInfo,
+  siteConfig,
   cartCount,
   onOpenCart,
   onSelectCategory,
@@ -15,24 +16,34 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
+  const appearance = siteConfig?.appearance || DEFAULT_SITE_CONFIG.appearance;
+  const navLinks = siteConfig?.navLinks?.length ? siteConfig.navLinks : DESTINY_NAV_LINKS;
+  const announcementText = brandInfo?.announcement || "Get 10% OFF on All Orders | FREE Shipping | Shop Now!";
+
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-neutral-200">
       
-      {/* 1. TOP ANNOUNCEMENT TICKER (Exact Destiny style: Black bg, yellow highlights, marquee) */}
-      <div className="bg-black text-white py-2 overflow-hidden select-none text-xs">
-        <div className="flex w-max animate-marquee whitespace-nowrap">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="flex items-center gap-6 mx-4 font-sans tracking-wide text-[11px] sm:text-xs">
-              <span>
-                Get <strong className="text-yellow-400 font-bold">10% OFF</strong> on All Orders | <strong className="text-yellow-400 font-bold">FREE Shipping</strong> | <strong>Shop Now!</strong>
-              </span>
-              <span className="text-neutral-500">•</span>
-            </div>
-          ))}
+      {/* 1. TOP ANNOUNCEMENT TICKER */}
+      {appearance.announcementEnabled !== false && (
+        <div
+          className="py-2 overflow-hidden select-none text-xs"
+          style={{
+            backgroundColor: appearance.announcementBg || '#000000',
+            color: appearance.announcementTextColor || '#ffffff'
+          }}
+        >
+          <div className="flex w-max animate-marquee whitespace-nowrap">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="flex items-center gap-6 mx-4 font-sans tracking-wide text-[11px] sm:text-xs font-medium">
+                <span>{announcementText}</span>
+                <span style={{ color: appearance.announcementHighlightColor || '#facc15' }}>★</span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* 2. MAIN NAVBAR (Clean White background, Destiny font style) */}
+      {/* 2. MAIN NAVBAR (Clean White background) */}
       <div className="container mx-auto px-4 lg:px-8 py-3.5 flex items-center justify-between gap-4">
         
         {/* Mobile menu toggle */}
@@ -44,19 +55,29 @@ export default function Navbar({
           {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
 
-        {/* Brand Logo: Clean modern Wordmark like "Destiny" in screenshot 1 */}
-        <a href="#" className="flex items-baseline gap-1 group">
-          <span className="font-sans font-normal text-3xl sm:text-4xl tracking-tight text-neutral-900 capitalize">
-            {brandInfo.shortName || "Cilck"}
+        {/* Brand Logo: Custom image if uploaded, or clean wordmark */}
+        <a href="#" className="flex items-center gap-2 group">
+          {appearance.logoImage ? (
+            <img
+              src={appearance.logoImage}
+              alt={brandInfo.shortName || "Cilck"}
+              className="h-9 sm:h-10 w-auto object-contain"
+            />
+          ) : (
+            <span className="font-sans font-normal text-3xl sm:text-4xl tracking-tight text-neutral-900 capitalize">
+              {brandInfo.shortName || "Cilck"}
+            </span>
+          )}
+          <span className="text-[10px] font-mono text-neutral-400 ml-1 hidden sm:inline">
+            {appearance.estdLabel || `ESTD ${brandInfo.established || '2024'}`}
           </span>
-          <span className="text-[10px] font-mono text-neutral-400 ml-1 hidden sm:inline">ESTD 2024</span>
         </a>
 
-        {/* Desktop Nav Links (Exact Screenshot 1: FAREWELL, HOODIES & JACKETS, POLO T-SHIRTS, T-SHIRTS, VARSITY, KIDS T-SHIRTS, ACCESSORIES) */}
+        {/* Desktop Nav Links */}
         <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
-          {DESTINY_NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <button
-              key={link.id}
+              key={`${link.id}-${link.name}`}
               onClick={() => onSelectCategory(link.id)}
               className={`text-xs tracking-wider uppercase font-medium transition-colors ${
                 activeCategory === link.id
@@ -137,9 +158,9 @@ export default function Navbar({
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-b border-neutral-200 px-4 py-4 space-y-2 animate-in fade-in duration-200">
           <div className="flex flex-col space-y-1">
-            {DESTINY_NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <button
-                key={link.id}
+                key={`mobile-${link.id}-${link.name}`}
                 onClick={() => {
                   onSelectCategory(link.id);
                   setMobileMenuOpen(false);

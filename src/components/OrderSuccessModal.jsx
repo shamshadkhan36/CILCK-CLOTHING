@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { CheckCircle2, MessageCircle, X, Package, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { BRAND_INFO } from '../data/products';
+import { DEFAULT_BRAND_INFO } from '../data/products';
 
-export default function OrderSuccessModal({ orderDetails, onClose }) {
+export default function OrderSuccessModal({ orderDetails, onClose, brandInfo }) {
   if (!orderDetails) return null;
+  const brand = brandInfo || DEFAULT_BRAND_INFO;
 
   useEffect(() => {
     try {
@@ -20,9 +21,9 @@ export default function OrderSuccessModal({ orderDetails, onClose }) {
 
   const handleWhatsAppContact = () => {
     const text = encodeURIComponent(
-      `Hello Cilck Clothing! I just placed Order #${orderDetails.orderId} on ${BRAND_INFO.domain}.\nAmount: ₹${orderDetails.total}.\nPlease share tracking updates.`
+      `Hello ${brand.name}! I just placed Order #${orderDetails.orderId} on ${brand.domain}.\nAmount: ₹${orderDetails.total}.\nPlease share tracking updates.`
     );
-    window.open(`https://wa.me/${BRAND_INFO.whatsappNumber}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${brand.whatsappNumber}?text=${text}`, '_blank');
   };
 
   return (

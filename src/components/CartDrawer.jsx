@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Trash2, ShoppingBag, MessageCircle, ArrowRight, CheckCircle2, Truck, Tag } from 'lucide-react';
-import { BRAND_INFO } from '../data/products';
+import { DEFAULT_BRAND_INFO, DEFAULT_SITE_CONFIG } from '../data/products';
 
 export default function CartDrawer({
   isOpen,
@@ -10,8 +10,13 @@ export default function CartDrawer({
   onRemoveItem,
   onClearCart,
   onCheckoutSuccess,
+  brandInfo,
+  checkoutConfig
 }) {
   if (!isOpen) return null;
+
+  const brand = brandInfo || DEFAULT_BRAND_INFO;
+  const checkout = checkoutConfig || DEFAULT_SITE_CONFIG.checkout;
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -24,22 +29,22 @@ export default function CartDrawer({
 
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const discountAmount = Math.round((subtotal * discountPercent) / 100);
-  const freeShippingThreshold = 999;
-  const shippingFee = subtotal >= freeShippingThreshold || subtotal === 0 ? 0 : 80;
+  const freeShippingThreshold = Number(brand.freeShippingThreshold ?? 999);
+  const baseShippingFee = Number(checkout.shippingFee ?? 80);
+  const shippingFee = subtotal >= freeShippingThreshold || subtotal === 0 ? 0 : baseShippingFee;
   const grandTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
   const applyCoupon = () => {
     const code = couponCode.trim().toUpperCase();
-    if (code === 'MUMBAI10' || code === 'CILCK10') {
-      setDiscountPercent(10);
-      setCouponApplied(true);
-      setCouponError('');
-    } else if (code === 'FIRSTDROP') {
-      setDiscountPercent(15);
+    const coupons = checkout.coupons || DEFAULT_SITE_CONFIG.checkout.coupons;
+    const found = coupons.find(c => c.code.toUpperCase() === code);
+    if (found) {
+      setDiscountPercent(Number(found.discount) || 0);
       setCouponApplied(true);
       setCouponError('');
     } else {
-      setCouponError('Invalid coupon code. Try MUMBAI10');
+      const hint = coupons[0]?.code ? ` Try ${coupons[0].code}` : '';
+      setCouponError(`Invalid coupon code.${hint}`);
     }
   };
 
@@ -51,7 +56,7 @@ export default function CartDrawer({
     ).join('\n\n');
 
     let message = 
-      `*NEW ORDER - CILCK CLOTHING (cilckclothing.com)*\n` +
+      `*NEW ORDER - ${brand.name} (${brand.domain})*\n` +
       `----------------------------------------\n` +
       `*Customer Details:*\n` +
       `• Name: ${customerName || 'Customer'}\n` +
@@ -65,7 +70,7 @@ export default function CartDrawer({
       `*Total Amount Payable:* ₹${grandTotal.toLocaleString('en-IN')}\n\n` +
       `Please confirm my order and share the payment link / QR code!`;
 
-    window.open(`https://wa.me/${BRAND_INFO.whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank');
+    window.open(`https://wa.me/${brand.whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank');
     onCheckoutSuccess({
       orderId: `CLK-${Math.floor(100000 + Math.random() * 900000)}`,
       total: grandTotal,
@@ -88,16 +93,16 @@ export default function CartDrawer({
     }
 
     const options = {
-      key: BRAND_INFO.razorpayKeyId || "rzp_live_U4iKMhDqe9ljrH",
+      key: brand.razorpayKeyId || "rzp_live_U4iKMhDqe9ljrH",
       amount: Math.round(grandTotal * 100),
       currency: "INR",
-      name: "CILCK CLOTHING",
+      name: brand.name || "CILCK CLOTHING",
       description: `Payment for ${cartItems.length} items (Order)`,
       image: "/logo.svg",
       prefill: {
         name: customerName,
         contact: customerPhone.replace(/[^0-9]/g, ''),
-        email: "order@cilckclothing.com"
+        email: brand.email || "order@cilckclothing.com"
       },
       notes: {
         address: customerAddress,
@@ -365,31 +370,37 @@ export default function CartDrawer({
               </div>
 
               {/* Action 1: Razorpay Instant Online Payment */}
-              <button
-                onClick={handleRazorpayPayment}
-                disabled={isCheckingOut}
-                className="w-full py-3.5 px-4 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl font-bold text-xs sm:text-sm tracking-wide transition-all shadow-lg flex items-center justify-center gap-2 group"
-              >
-                <span>💳 Pay Online with Razorpay (UPI, Cards, NetBanking)</span>
-              </button>
+              {checkout.enableRazorpay !== false && (
+                <button
+                  onClick={handleRazorpayPayment}
+                  disabled={isCheckingOut}
+                  className="w-full py-3.5 px-4 bg-[#5c131d] hover:bg-[#4a0f17] text-white rounded-xl font-bold text-xs sm:text-sm tracking-wide transition-all shadow-lg flex items-center justify-center gap-2 group"
+                >
+                  <span>💳 Pay Online with Razorpay (UPI, Cards, NetBanking)</span>
+                </button>
+              )}
 
               {/* Action 2: WhatsApp Checkout */}
-              <button
-                onClick={handleWhatsAppCheckout}
-                className="w-full py-2.5 px-4 bg-[#25d366] hover:bg-[#20ba5a] text-white rounded-xl font-bold text-xs tracking-wide transition-all shadow-md flex items-center justify-center gap-2"
-              >
-                <MessageCircle className="w-4 h-4 fill-white" />
-                <span>Confirm Order via WhatsApp</span>
-              </button>
+              {checkout.enableWhatsapp !== false && (
+                <button
+                  onClick={handleWhatsAppCheckout}
+                  className="w-full py-2.5 px-4 bg-[#25d366] hover:bg-[#20ba5a] text-white rounded-xl font-bold text-xs tracking-wide transition-all shadow-md flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4 fill-white" />
+                  <span>Confirm Order via WhatsApp</span>
+                </button>
+              )}
 
               {/* Action 3: Direct COD */}
-              <button
-                onClick={handleDirectCodCheckout}
-                disabled={isCheckingOut}
-                className="w-full py-2 px-4 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2"
-              >
-                <span>{isCheckingOut ? 'Processing Order...' : 'Pay with Cash on Delivery (COD)'}</span>
-              </button>
+              {checkout.enableCod !== false && (
+                <button
+                  onClick={handleDirectCodCheckout}
+                  disabled={isCheckingOut}
+                  className="w-full py-2 px-4 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2"
+                >
+                  <span>{isCheckingOut ? 'Processing Order...' : 'Pay with Cash on Delivery (COD)'}</span>
+                </button>
+              )}
 
               <div className="pt-1 text-center">
                 <span className="text-[10px] text-neutral-500 font-mono">
